@@ -1,0 +1,110 @@
+@import "@fontsource/bricolage-grotesque/400.css";
+@import "@fontsource/bricolage-grotesque/500.css";
+@import "@fontsource/bricolage-grotesque/800.css";
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn-vue/tailwind.css";
+
+/* Dark theme: class set on <html> by AppShell (logged-in app only). */
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: 'Bricolage Grotesque', system-ui, sans-serif;
+  --font-heading: 'Bricolage Grotesque', system-ui, sans-serif;
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --color-brick: #892C15;
+  --color-rose: #F7A6A7;
+  --color-olive: #89916B;
+  --color-night: #134C81;
+  --color-deep: #002463;
+  --radius-sm: 0.5rem;
+  --radius-md: 0.75rem;
+  --radius-lg: 1rem;
+  --radius-xl: 1.5rem;
+  --radius-2xl: 1.75rem;
+  --radius-3xl: 2rem;
+  --radius-4xl: 2.5rem;
+}
+
+:root {
+  --background: #F8F4E8;
+  --foreground: #134C81;
+  --card: #FFFCF3;
+  --card-foreground: #134C81;
+  --primary: #3874BC;
+  --primary-foreground: #F8F4E8;
+  --secondary: #F8F4E8;
+  --secondary-foreground: #134C81;
+  --muted: #EFE9D6;
+  --muted-foreground: #134C81;
+  --accent: #EFE9D6;
+  --accent-foreground: #002463;
+  --destructive: #892C15;
+  --border: #3874BC;
+  --input: #3874BC;
+  --ring: #002463;
+}
+
+/* Night version: near-neutral greys (a hint of blue) with cream text and cream accents. */
+.dark {
+  color-scheme: dark;
+  --background: #1B1D21;
+  --foreground: #F8F4E8;
+  --card: #25282D;
+  --card-foreground: #F8F4E8;
+  --primary: #F8F4E8;
+  --primary-foreground: #1B1D21;
+  --secondary: #25282D;
+  --secondary-foreground: #F8F4E8;
+  --muted: #2F3238;
+  --muted-foreground: #B9B5AA;
+  --accent: #2F3238;
+  --accent-foreground: #F8F4E8;
+  --destructive: #F7A6A7;
+  --border: #3A3E45;
+  --input: #3A3E45;
+  --ring: #F8F4E8;
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  /* iOS Safari paints the status-bar area with the html background: cream like the app (login swaps in its photo). */
+  html { background: var(--background); }
+  body {
+    /* Transparent: iOS Safari tints the status bar from the body/html background,
+       so the html colour (set per page) must show through. Cream lives on #app. */
+    @apply text-foreground font-sans;
+    /* App-like: the page is exactly one screen and never scrolls or bounces;
+       each view scrolls inside its own container. The top and bottom safe areas
+       are left to the views: the login photo runs under the status bar, the mobile tab bar pads itself under the home indicator. */
+    /* --app-h (main.ts): exact screen height in an installed iOS app, where both
+       innerHeight and 100dvh are wrong. Not position: fixed: iOS 26 paints a solid
+       band over fixed elements that touch the screen edge. */
+    height: var(--app-h, 100dvh);
+    overflow: hidden;
+    overscroll-behavior: none;
+    display: flex;
+    flex-direction: column;
+    padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  }
+  html { overflow: hidden; overscroll-behavior: none; }
+  #app { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--background); }
+  h1, h2, h3 { @apply font-heading font-extrabold text-primary; }
+  button:focus-visible, a:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
+}
+
