@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { Bell, Moon, Sun, User, Users } from '@lucide/vue'
-import { useRouter } from 'vue-router'
+import { computed, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
 import { useTheme } from '@/composables/useTheme'
 
 const router = useRouter()
-const { user, logout } = useAuth()
+const route = useRoute()
+const { user, token, logout } = useAuth()
+// An expired session (401 from the API) logs out: go back to the login screen.
+watch(token, (t) => !t && router.replace('/login'))
 const { isDark, toggle } = useTheme()
 
 // One list, two renderings: bottom tab bar on mobile, top bar on desktop (CSS only).
@@ -14,6 +18,9 @@ const tabs = [
   { to: '/notifications', label: 'Notifications', icon: Bell },
   { to: '/profile', label: 'Profil', icon: User },
 ]
+
+// Mobile tab bar only on the tab pages; every other page has its own back button.
+const onTab = computed(() => tabs.some((t) => t.to === route.path))
 
 function leave() {
   logout()
@@ -71,7 +78,10 @@ function leave() {
 
     <!-- The only scrolling area: the page itself never scrolls or bounces. -->
     <main class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
-      <div class="mx-auto flex min-h-full max-w-5xl flex-col px-6 pt-6 pb-32 md:py-10">
+      <div
+        class="mx-auto flex min-h-full max-w-5xl flex-col px-6 pt-6 md:py-10"
+        :class="onTab ? 'pb-32' : 'pb-[max(1.5rem,env(safe-area-inset-bottom))]'"
+      >
         <RouterView />
       </div>
     </main>
@@ -79,6 +89,7 @@ function leave() {
     <!-- Mobile: floating pill above the content (main pads its bottom to clear it).
          Absolute, not fixed, and off the screen edge: iOS 26 paints a band over fixed edge elements. -->
     <nav
+      v-if="onTab"
       class="absolute inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] grid grid-cols-3 gap-1 rounded-full border bg-card/90 p-1.5 shadow-lg backdrop-blur md:hidden"
       aria-label="Navigation principale"
     >

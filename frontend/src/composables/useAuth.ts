@@ -10,13 +10,20 @@ const USER_KEY = 'fuga_user'
 const token = ref(localStorage.getItem(TOKEN_KEY))
 const user = ref<User | null>(JSON.parse(localStorage.getItem(USER_KEY) ?? 'null'))
 
-async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const res = await fetch(`${API}/api/v1${path}`, init)
+export interface ApiError extends Error { status?: number; code?: string }
+
+/** Calls the API with the session token; returns undefined on 204, the Response itself when raw. */
+export async function api<T>(path: string, init: RequestInit = {}, raw = false): Promise<T> {
+  const headers = new Headers(init.headers)
+  if (token.value) headers.set('Authorization', `Bearer ${token.value}`)
+  const res = await fetch(`${API}/api/v1${path}`, { ...init, headers })
   if (!res.ok) {
     const body = await res.json().catch(() => ({}))
-    throw Object.assign(new Error(body.message ?? 'Erreur serveur'), { status: res.status })
+    if (res.status === 401 && token.value) logout()
+    throw Object.assign(new Error(body.message ?? 'Erreur serveur'), { status: res.status, code: body.error })
   }
-  return res.json()
+  if (raw) return res as T
+  return (res.status === 204 ? undefined : await res.json()) as T
 }
 
 function logout() {
@@ -42,7 +49,7 @@ async function login(role: Role) {
 async function validate() {
   if (!token.value) return false
   try {
-    user.value = await api<User>('/users/me', { headers: { Authorization: `Bearer ${token.value}` } })
+    user.value = await api<User>('/users/me')
     localStorage.setItem(USER_KEY, JSON.stringify(user.value))
     return true
   } catch (e) {

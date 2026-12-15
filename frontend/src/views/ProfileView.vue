@@ -3,6 +3,7 @@ import { LogOut } from '@lucide/vue'
 import { useRouter } from 'vue-router'
 import { Button } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
+import PillChoice from '@/components/PillChoice.vue'
 import { useAuth } from '@/composables/useAuth'
 import { type ThemeMode, useTheme } from '@/composables/useTheme'
 
@@ -30,19 +31,7 @@ function leave() {
         {{ user?.role === 'hr' ? 'RH' : 'Manager / Chef' }}
       </span>
     </Card>
-    <fieldset class="flex flex-col gap-3">
-      <legend class="mb-3 font-heading text-lg font-extrabold text-primary">Apparence</legend>
-      <div class="grid grid-cols-3 rounded-full border-2 border-primary p-1">
-        <label
-          v-for="m in modes"
-          :key="m.value"
-          class="flex h-10 cursor-pointer items-center justify-center rounded-full text-base text-foreground/60 has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-3 has-focus-visible:outline-ring"
-        >
-          <input v-model="mode" type="radio" name="theme" :value="m.value" class="sr-only" />
-          {{ m.label }}
-        </label>
-      </div>
-    </fieldset>
+    <PillChoice v-model="mode" legend="Apparence" name="theme" :options="modes" />
     <Button class="h-12 text-base" @click="leave">
       <LogOut aria-hidden="true" /> Changer de profil
     </Button>
