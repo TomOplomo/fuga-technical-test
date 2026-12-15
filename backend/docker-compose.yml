@@ -1,0 +1,45 @@
+# Lance l'API et PostgreSQL. Toutes les valeurs viennent du fichier .env
+# (copie de .env.example), lu automatiquement par Docker Compose.
+
+services:
+  api:
+    build: .
+    env_file: .env
+    environment:
+      # Dans Docker, l'API joint la base par le nom du service, pas par localhost.
+      DB_HOST: db
+      DB_PORT: "5432"
+    ports:
+      - "${API_PORT:-8080}:${API_PORT:-8080}"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:${API_PORT:-8080}/health >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${DB_USER:?DB_USER manquant dans .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD manquant dans .env}
+      POSTGRES_DB: ${DB_NAME:?DB_NAME manquant dans .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # Exposée seulement sur la machine (127.0.0.1), pour lancer l'API hors Docker et les outils
+    # graphiques (TablePlus, DBeaver...). Jamais sur le réseau.
+    ports:
+      - "127.0.0.1:${DB_HOST_PORT:-5432}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  pgdata:
