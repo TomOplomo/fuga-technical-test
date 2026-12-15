@@ -42,15 +42,17 @@ func main() {
 	}
 
 	userRepo := repository.NewUserRepository(db)
+	candidateRepo := repository.NewCandidateRepository(db)
 	tokens := auth.NewTokenManager(cfg.JWT)
 
 	router, err := server.NewRouter(server.Dependencies{
-		Config: cfg,
-		DB:     db,
-		Tokens: tokens,
-		Users:  userRepo,
-		Auth:   services.NewAuthService(userRepo, tokens),
-		User:   services.NewUserService(userRepo),
+		Config:    cfg,
+		DB:        db,
+		Tokens:    tokens,
+		Users:     userRepo,
+		Auth:      services.NewAuthService(userRepo, tokens),
+		User:      services.NewUserService(userRepo),
+		Candidate: services.NewCandidateService(candidateRepo),
 	})
 	if err != nil {
 		log.Fatal().Err(err).Msg("Router setup failed")

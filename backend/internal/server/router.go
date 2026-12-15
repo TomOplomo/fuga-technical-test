@@ -7,6 +7,7 @@ import (
 	"fuga-backend/internal/config"
 	handler "fuga-backend/internal/handler/http"
 	"fuga-backend/internal/middleware"
+	"fuga-backend/internal/models"
 	"fuga-backend/internal/repository"
 	"fuga-backend/internal/services"
 
@@ -14,18 +15,32 @@ import (
 	"gorm.io/gorm"
 )
 
-// maxBodyBytes is the largest request body accepted (1 MB): a bigger JSON body
-// is refused instead of being loaded in memory.
-const maxBodyBytes = 1 << 20
+const (
+	// maxBodyBytes is the default largest request body (1 MB): a bigger JSON
+	// body is refused instead of being loaded in memory.
+	maxBodyBytes = 1 << 20
+	// maxUploadBytes is the limit of routes that receive a CV (5 MB file + form fields).
+	maxUploadBytes = 6 << 20
+)
+
+// limitBody refuses request bodies bigger than n bytes. It is set per group,
+// not globally, because a MaxBytesReader cannot be raised once installed.
+func limitBody(n int64) gin.HandlerFunc {
+	return func(c *gin.Context) {
+		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, n)
+		c.Next()
+	}
+}
 
 // Dependencies groups what the router needs. Add your own services here.
 type Dependencies struct {
-	Config *config.Config
-	DB     *gorm.DB
-	Tokens *auth.TokenManager
-	Users  *repository.UserRepository
-	Auth   *services.AuthService
-	User   *services.UserService
+	Config    *config.Config
+	DB        *gorm.DB
+	Tokens    *auth.TokenManager
+	Users     *repository.UserRepository
+	Auth      *services.AuthService
+	User      *services.UserService
+	Candidate *services.CandidateService
 }
 
 // NewRouter builds the Gin engine with its middlewares and routes.
@@ -43,18 +58,15 @@ func NewRouter(d Dependencies) (*gin.Engine, error) {
 	}
 
 	r.Use(middleware.CORS(d.Config.AllowedOrigins))
-	r.Use(func(c *gin.Context) {
-		c.Request.Body = http.MaxBytesReader(c.Writer, c.Request.Body, maxBodyBytes)
-		c.Next()
-	})
 
 	authHandler := handler.NewAuthHandler(d.Auth)
 	userHandler := handler.NewUserHandler(d.User)
+	candidateHandler := handler.NewCandidateHandler(d.Candidate)
 	healthHandler := handler.NewHealthHandler(d.DB)
 
-	r.GET("/health", healthHandler.Health)
+	r.GET("/health", limitBody(maxBodyBytes), healthHandler.Health)
 
-	api := r.Group("/api/v1")
+	api := r.Group("/api/v1", limitBody(maxBodyBytes))
 	api.POST("/auth/login", authHandler.Login)
 
 	// LOGGED IN (any role). Restrict a group to one role by chaining
@@ -63,6 +75,23 @@ func NewRouter(d Dependencies) (*gin.Engine, error) {
 	protected.Use(middleware.AuthMiddleware(d.Tokens))
 	{
 		protected.GET("/users/me", userHandler.GetMe)
+
+		hrOrManager := protected.Group("", middleware.RequireRole(d.Users, models.RoleHR, models.RoleManager))
+		hrOrManager.GET("/candidates", candidateHandler.List)
+		hrOrManager.GET("/candidates/:id", candidateHandler.Get)
+		hrOrManager.GET("/candidates/:id/cv", candidateHandler.GetCV)
+
+		hrOnly := protected.Group("", middleware.RequireRole(d.Users, models.RoleHR))
+		hrOnly.DELETE("/candidates/:id", candidateHandler.Delete)
+	}
+
+	// CV uploads: same auth, bigger body limit (the group-level 1 MB reader of
+	// api is replaced by registering these routes on a separate group).
+	uploads := r.Group("/api/v1", limitBody(maxUploadBytes))
+	uploads.Use(middleware.AuthMiddleware(d.Tokens), middleware.RequireRole(d.Users, models.RoleHR))
+	{
+		uploads.POST("/candidates", candidateHandler.Create)
+		uploads.PATCH("/candidates/:id", candidateHandler.Update)
 	}
 
 	return r, nil

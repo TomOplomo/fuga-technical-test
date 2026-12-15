@@ -85,6 +85,7 @@ func Connect(ctx context.Context, cfg config.DBConfig, production bool) (*gorm.D
 func Migrate(db *gorm.DB) error {
 	return db.AutoMigrate(
 		&models.User{},
+		&models.Candidate{},
 	)
 }
 
