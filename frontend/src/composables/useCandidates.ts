@@ -3,7 +3,34 @@ import { api, type ApiError } from '@/composables/useAuth'
 export type Position = 'floor' | 'kitchen'
 export type ContractType = 'cdi' | 'cdd' | 'extra'
 
+export type Stage =
+  | 'interview_to_schedule'
+  | 'interview_scheduled'
+  | 'report_to_validate'
+  | 'trial_to_schedule'
+  | 'trial_scheduled'
+export const stageLabels: Record<Stage, string> = {
+  interview_to_schedule: 'Entretien à planifier',
+  interview_scheduled: 'Entretien prévu',
+  report_to_validate: 'Rapport à valider',
+  trial_to_schedule: 'Essai à planifier',
+  trial_scheduled: 'Essai prévu',
+}
+
+export interface Report {
+  strengths: string
+  concerns: string
+  experience: string
+  availability: string
+}
+
 export interface Candidate {
+  stage: Stage
+  interview_at: string | null
+  interview_notes: string
+  report: Report | null
+  report_validated_at: string | null
+  trial_at: string | null
   id: string
   first_name: string
   last_name: string
@@ -38,6 +65,7 @@ export const positionLabel = (p: Position) => positions.find((x) => x.value === 
 export const contractLabel = (c: ContractType) => contracts.find((x) => x.value === c)?.label ?? c
 
 export const MAX_CV_BYTES = 5 * 1024 * 1024
+export const MAX_AUDIO_BYTES = 14 * 1024 * 1024
 
 // Backend error codes → messages that say what to do.
 const messages: Record<string, string> = {
@@ -48,6 +76,14 @@ const messages: Record<string, string> = {
   invalid_contract_type: 'Choisissez le contrat : CDI, CDD ou extra.',
   candidate_not_found: "Ce candidat n'existe plus. Il a peut-être été supprimé.",
   forbidden: "Votre profil n'a pas accès à cette action.",
+  invalid_stage: 'La fiche a changé entre-temps. Rechargez la page.',
+  invalid_date: 'Choisissez une date à venir.',
+  missing_input: 'Ajoutez des notes ou un enregistrement.',
+  consent_required: "Cochez l'accord du candidat avant d'envoyer l'enregistrement.",
+  invalid_audio: "Ce format audio n'est pas accepté. Utilisez un fichier m4a, mp3, wav ou webm.",
+  audio_too_large: "L'enregistrement dépasse 14 Mo.",
+  ai_not_configured: "L'IA n'est pas configurée sur le serveur (clé Gemini manquante).",
+  ai_failed: "L'IA n'a pas pu rédiger le rapport. Réessayez, rien n'est perdu.",
 }
 export function errorMessage(e: unknown): string {
   const err = e as ApiError
@@ -74,6 +110,23 @@ export const createCandidate = (form: CandidateForm) =>
 export const updateCandidate = (id: string, form: Partial<CandidateForm>) =>
   api<Candidate>(`/candidates/${id}`, { method: 'PATCH', body: toFormData(form) })
 export const deleteCandidate = (id: string) => api<void>(`/candidates/${id}`, { method: 'DELETE' })
+
+const putJson = (path: string, body: unknown) =>
+  api<Candidate>(path, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+export const scheduleInterview = (id: string, at: string) => putJson(`/candidates/${id}/interview`, { interview_at: at })
+export const validateReport = (id: string, report: Report) => putJson(`/candidates/${id}/report`, report)
+export const scheduleTrial = (id: string, at: string) => putJson(`/candidates/${id}/trial`, { trial_at: at })
+
+/** Sends notes and/or audio to the AI. The audio is not stored by the server. */
+export function generateReport(id: string, notes: string, audio: Blob | null) {
+  const fd = new FormData()
+  if (notes.trim()) fd.append('notes', notes)
+  if (audio) {
+    fd.append('audio', audio, 'interview')
+    fd.append('consent', 'true') // the UI only enables sending once the box is ticked
+  }
+  return api<Candidate>(`/candidates/${id}/report`, { method: 'POST', body: fd })
+}
 
 /** The CV route needs the token, so it is fetched as a blob and opened from a local URL. */
 export async function openCv(id: string, filename: string) {

@@ -3,6 +3,7 @@ import { Bell, Moon, Sun, User, Users } from '@lucide/vue'
 import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
+import { useReminders } from '@/composables/useReminders'
 import { useTheme } from '@/composables/useTheme'
 
 const router = useRouter()
@@ -11,6 +12,8 @@ const { user, token, logout } = useAuth()
 // An expired session (401 from the API) logs out: go back to the login screen.
 watch(token, (t) => !t && router.replace('/login'))
 const { isDark, toggle } = useTheme()
+const { hasNew } = useReminders({ poll: true })
+const badge = (to: string) => to === '/notifications' && hasNew.value
 
 // One list, two renderings: bottom tab bar on mobile, top bar on desktop (CSS only).
 const tabs = [
@@ -45,6 +48,9 @@ function leave() {
             class="text-base text-foreground/50 transition-colors hover:text-primary"
           >
             {{ t.label }}
+            <span v-if="badge(t.to)" class="ml-1 inline-block size-2 rounded-full bg-destructive align-top">
+              <span class="sr-only">Nouveau rappel</span>
+            </span>
           </RouterLink>
         </nav>
         <div class="ml-auto flex items-center gap-3">
@@ -97,10 +103,13 @@ function leave() {
         v-for="t in tabs"
         :key="t.to"
         :to="t.to"
-        class="flex h-14 flex-col items-center justify-center gap-0.5 rounded-full text-xs text-foreground/50"
+        class="relative flex h-14 flex-col items-center justify-center gap-0.5 rounded-full text-xs text-foreground/50"
         active-class="bg-muted !text-primary font-medium"
       >
         <component :is="t.icon" class="size-6" aria-hidden="true" />
+        <span v-if="badge(t.to)" class="absolute left-1/2 top-2 ml-1.5 size-2.5 rounded-full bg-destructive">
+          <span class="sr-only">Nouveau rappel</span>
+        </span>
         {{ t.label }}
       </RouterLink>
     </nav>

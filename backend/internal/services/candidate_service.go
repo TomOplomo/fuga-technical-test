@@ -10,6 +10,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"fuga-backend/internal/ai"
 	"fuga-backend/internal/models"
 	"fuga-backend/internal/repository"
 
@@ -55,10 +56,11 @@ type CandidateInput struct {
 // CandidateService holds the business rules about candidates.
 type CandidateService struct {
 	candidates *repository.CandidateRepository
+	ai         *ai.Client
 }
 
-func NewCandidateService(candidates *repository.CandidateRepository) *CandidateService {
-	return &CandidateService{candidates: candidates}
+func NewCandidateService(candidates *repository.CandidateRepository, aiClient *ai.Client) *CandidateService {
+	return &CandidateService{candidates: candidates, ai: aiClient}
 }
 
 func (s *CandidateService) Create(ctx context.Context, createdBy uuid.UUID, in CandidateInput) (*models.Candidate, error) {

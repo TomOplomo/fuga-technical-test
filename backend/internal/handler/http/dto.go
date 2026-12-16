@@ -3,6 +3,7 @@ package http
 import (
 	"time"
 
+	"fuga-backend/internal/ai"
 	"fuga-backend/internal/models"
 	"fuga-backend/internal/services"
 )
@@ -13,6 +14,16 @@ import (
 // LoginRequest is the body of POST /auth/login.
 type LoginRequest struct {
 	Role string `json:"role" binding:"required"`
+}
+
+// InterviewRequest is the body of PUT /candidates/:id/interview.
+type InterviewRequest struct {
+	InterviewAt string `json:"interview_at"`
+}
+
+// TrialRequest is the body of PUT /candidates/:id/trial.
+type TrialRequest struct {
+	TrialAt string `json:"trial_at"`
 }
 
 // UserResponse is the public view of a user.
@@ -61,14 +72,30 @@ type CandidateResponse struct {
 	HasCV        bool      `json:"has_cv"`
 	CreatedAt    time.Time `json:"created_at"`
 	UpdatedAt    time.Time `json:"updated_at"`
+
+	Stage             string     `json:"stage"`
+	InterviewAt       *time.Time `json:"interview_at"`
+	InterviewNotes    string     `json:"interview_notes"`
+	Report            *ai.Report `json:"report"`
+	ReportValidatedAt *time.Time `json:"report_validated_at"`
+	TrialAt           *time.Time `json:"trial_at"`
 }
 
 func toCandidateResponse(c *models.Candidate) CandidateResponse {
+	var report *ai.Report
+	if c.ReportStrengths != "" {
+		report = &ai.Report{
+			Strengths: c.ReportStrengths, Concerns: c.ReportConcerns,
+			Experience: c.ReportExperience, Availability: c.ReportAvailability,
+		}
+	}
 	return CandidateResponse{
 		ID: c.ID.String(), FirstName: c.FirstName, LastName: c.LastName,
 		Position: c.Position, ContractType: c.ContractType, Notes: c.Notes,
 		CVFilename: c.CVFilename, HasCV: c.CVFilename != "", // the CV is mandatory, so a filename means a CV
 		CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
+		Stage: c.Stage(), InterviewAt: c.InterviewAt, InterviewNotes: c.InterviewNotes,
+		Report: report, ReportValidatedAt: c.ReportValidatedAt, TrialAt: c.TrialAt,
 	}
 }
 

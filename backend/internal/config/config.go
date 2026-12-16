@@ -19,6 +19,10 @@ type Config struct {
 	DB  DBConfig
 	JWT JWTConfig
 
+	// Interview reports. Without a key the app runs, only report generation is off.
+	GeminiAPIKey string
+	GeminiModel  string
+
 	// Browser origins allowed by CORS (e.g. "http://localhost:5173").
 	AllowedOrigins []string
 }
@@ -66,6 +70,8 @@ func Load() (*Config, error) {
 		LogLevel:       getEnv("LOG_LEVEL", "info"),
 		Port:           getEnv("API_PORT", "8080"),
 		AllowedOrigins: splitList(os.Getenv("ALLOWED_ORIGINS")),
+		GeminiAPIKey:   getEnv("GEMINI_API_KEY", ""),
+		GeminiModel:    getEnv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
 	}
 
 	if p, err := strconv.Atoi(cfg.Port); err != nil || p < 1 || p > 65535 {

@@ -6,6 +6,7 @@ import (
 	"os/signal"
 	"syscall"
 
+	"fuga-backend/internal/ai"
 	"fuga-backend/internal/auth"
 	"fuga-backend/internal/config"
 	"fuga-backend/internal/database"
@@ -52,7 +53,7 @@ func main() {
 		Users:     userRepo,
 		Auth:      services.NewAuthService(userRepo, tokens),
 		User:      services.NewUserService(userRepo),
-		Candidate: services.NewCandidateService(candidateRepo),
+		Candidate: services.NewCandidateService(candidateRepo, ai.New(cfg.GeminiAPIKey, cfg.GeminiModel)),
 	})
 	if err != nil {
 		log.Fatal().Err(err).Msg("Router setup failed")

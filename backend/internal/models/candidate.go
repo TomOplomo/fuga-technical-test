@@ -20,6 +20,15 @@ const (
 	ContractExtra = "extra"
 )
 
+// Stages of the hiring process. They are derived from the data, never stored.
+const (
+	StageInterviewToSchedule = "interview_to_schedule"
+	StageInterviewScheduled  = "interview_scheduled"
+	StageReportToValidate    = "report_to_validate"
+	StageTrialToSchedule     = "trial_to_schedule"
+	StageTrialScheduled      = "trial_scheduled"
+)
+
 // IsValidPosition reports whether position is one of the known positions.
 func IsValidPosition(position string) bool {
 	return position == PositionFloor || position == PositionKitchen
@@ -47,6 +56,32 @@ type Candidate struct {
 	CreatedBy     *User     `gorm:"foreignKey:CreatedByID;constraint:OnDelete:RESTRICT"`
 	CreatedAt     time.Time `gorm:"index"`
 	UpdatedAt     time.Time
+
+	// Interview (one per candidate) and trial. An empty report means none yet.
+	InterviewAt        *time.Time
+	InterviewNotes     string `gorm:"type:text;not null;default:''"`
+	ReportStrengths    string `gorm:"type:text;not null;default:''"`
+	ReportConcerns     string `gorm:"type:text;not null;default:''"`
+	ReportExperience   string `gorm:"type:text;not null;default:''"`
+	ReportAvailability string `gorm:"type:text;not null;default:''"`
+	ReportValidatedAt  *time.Time
+	TrialAt            *time.Time
+}
+
+// Stage is where the candidate is in the hiring process.
+func (c *Candidate) Stage() string {
+	switch {
+	case c.InterviewAt == nil:
+		return StageInterviewToSchedule
+	case c.ReportStrengths == "": // the four sections are always written together
+		return StageInterviewScheduled
+	case c.ReportValidatedAt == nil:
+		return StageReportToValidate
+	case c.TrialAt == nil:
+		return StageTrialToSchedule
+	default:
+		return StageTrialScheduled
+	}
 }
 
 // BeforeCreate assigns a random UUID when none is set.

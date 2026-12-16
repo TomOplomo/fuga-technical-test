@@ -3,6 +3,7 @@ import { FileText, LoaderCircle, Pencil } from '@lucide/vue'
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BackButton from '@/components/BackButton.vue'
+import InterviewSection from '@/components/InterviewSection.vue'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/composables/useAuth'
 import {
@@ -13,6 +14,7 @@ import {
   getCandidate,
   openCv,
   positionLabel,
+  stageLabels,
 } from '@/composables/useCandidates'
 
 const route = useRoute()
@@ -84,11 +86,11 @@ const date = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: '
             {{ contractLabel(candidate.contract_type) }}
           </span>
         </div>
-        <p class="text-sm text-foreground/60">Fiche créée le {{ date(candidate.created_at) }}</p>
+        <p class="text-sm text-foreground/60">{{ stageLabels[candidate.stage] }} · fiche créée le {{ date(candidate.created_at) }}</p>
       </div>
 
       <section class="rounded-3xl border-2 bg-card p-5">
-        <h2 class="mb-2 text-lg">Notes</h2>
+        <h2 class="mb-2 text-lg">Notes des RH</h2>
         <p v-if="candidate.notes" class="whitespace-pre-line">{{ candidate.notes }}</p>
         <p v-else class="text-foreground/60">Aucune note.</p>
       </section>
@@ -98,6 +100,8 @@ const date = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: '
         <FileText v-else aria-hidden="true" />
         Voir le CV
       </Button>
+
+      <InterviewSection :candidate="candidate" @update="candidate = $event" />
 
       <template v-if="user?.role === 'hr'">
         <Button as-child class="h-12 text-base">

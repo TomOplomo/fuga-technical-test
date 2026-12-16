@@ -3,7 +3,7 @@ import { ChevronRight, Plus, Users } from '@lucide/vue'
 import { onMounted, ref } from 'vue'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/composables/useAuth'
-import { type Candidate, contractLabel, errorMessage, listCandidates, positionLabel } from '@/composables/useCandidates'
+import { type Candidate, contractLabel, errorMessage, listCandidates, positionLabel, stageLabels } from '@/composables/useCandidates'
 
 const { user } = useAuth()
 const candidates = ref<Candidate[]>([])
@@ -23,7 +23,6 @@ async function load() {
 }
 onMounted(load)
 
-const date = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
 </script>
 
 <template>
@@ -73,8 +72,9 @@ const date = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: '
           <div class="min-w-0 flex-1">
             <p class="truncate font-heading text-xl font-extrabold text-primary">{{ c.first_name }} {{ c.last_name }}</p>
             <p class="text-sm text-foreground/60">
-              {{ positionLabel(c.position) }} · {{ contractLabel(c.contract_type) }} · ajouté le {{ date(c.created_at) }}
+              {{ positionLabel(c.position) }} · {{ contractLabel(c.contract_type) }}
             </p>
+            <p class="text-sm font-medium text-primary">{{ stageLabels[c.stage] }}</p>
           </div>
           <ChevronRight class="size-5 shrink-0 text-primary" aria-hidden="true" />
         </RouterLink>

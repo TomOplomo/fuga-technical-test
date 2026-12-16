@@ -5,11 +5,13 @@ import (
 	"io"
 	"net/http"
 
+	"fuga-backend/internal/ai"
 	"fuga-backend/internal/middleware"
 	"fuga-backend/internal/services"
 
 	"github.com/gin-gonic/gin"
 	"github.com/google/uuid"
+	"github.com/rs/zerolog/log"
 )
 
 type CandidateHandler struct {
@@ -182,6 +184,23 @@ func (h *CandidateHandler) fail(c *gin.Context, err error, logMsg string) {
 		respondError(c, http.StatusRequestEntityTooLarge, "cv_too_large", "cv must be 5 MB or less")
 	case errors.Is(err, services.ErrCandidateNotFound):
 		respondError(c, http.StatusNotFound, "candidate_not_found", "")
+	case errors.Is(err, services.ErrInvalidStage):
+		respondError(c, http.StatusConflict, "invalid_stage", "not allowed at this stage of the candidate")
+	case errors.Is(err, services.ErrInvalidDate):
+		respondError(c, http.StatusBadRequest, "invalid_date", "date must be RFC3339, and in the future for a trial")
+	case errors.Is(err, services.ErrMissingInput):
+		respondError(c, http.StatusBadRequest, "missing_input", "notes or audio is required")
+	case errors.Is(err, services.ErrConsentRequired):
+		respondError(c, http.StatusBadRequest, "consent_required", "consent must be true to send a recording")
+	case errors.Is(err, services.ErrInvalidAudio):
+		respondError(c, http.StatusBadRequest, "invalid_audio", "unsupported or empty audio file")
+	case errors.Is(err, services.ErrAudioTooLarge):
+		respondError(c, http.StatusRequestEntityTooLarge, "audio_too_large", "audio must be 14 MB or less")
+	case errors.Is(err, ai.ErrNotConfigured):
+		respondError(c, http.StatusServiceUnavailable, "ai_not_configured", "")
+	case errors.Is(err, services.ErrAIFailed):
+		log.Error().Err(err).Str("route", c.FullPath()).Msg(logMsg)
+		respondError(c, http.StatusBadGateway, "ai_failed", "the report could not be generated, try again")
 	default:
 		respondInternal(c, err, logMsg)
 	}

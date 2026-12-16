@@ -57,6 +57,19 @@ func (r *CandidateRepository) Update(ctx context.Context, id uuid.UUID, changes 
 	return nil
 }
 
+// UpdateIf writes the columns only if the row also matches cond (a constant SQL
+// condition, never user input). ErrNotFound means no row matched.
+func (r *CandidateRepository) UpdateIf(ctx context.Context, id uuid.UUID, cond string, changes map[string]any) error {
+	res := r.db.WithContext(ctx).Model(&models.Candidate{}).Where("id = ?", id).Where(cond).Updates(changes)
+	if res.Error != nil {
+		return res.Error
+	}
+	if res.RowsAffected == 0 {
+		return ErrNotFound
+	}
+	return nil
+}
+
 func (r *CandidateRepository) Delete(ctx context.Context, id uuid.UUID) error {
 	res := r.db.WithContext(ctx).Where("id = ?", id).Delete(&models.Candidate{})
 	if res.Error != nil {

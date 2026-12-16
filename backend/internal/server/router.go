@@ -21,6 +21,8 @@ const (
 	maxBodyBytes = 1 << 20
 	// maxUploadBytes is the limit of routes that receive a CV (5 MB file + form fields).
 	maxUploadBytes = 6 << 20
+	// maxAudioUploadBytes is the limit of the report route (14 MB audio + notes).
+	maxAudioUploadBytes = 16 << 20
 )
 
 // limitBody refuses request bodies bigger than n bytes. It is set per group,
@@ -80,6 +82,11 @@ func NewRouter(d Dependencies) (*gin.Engine, error) {
 		hrOrManager.GET("/candidates", candidateHandler.List)
 		hrOrManager.GET("/candidates/:id", candidateHandler.Get)
 		hrOrManager.GET("/candidates/:id/cv", candidateHandler.GetCV)
+		hrOrManager.PUT("/candidates/:id/interview", candidateHandler.ScheduleInterview)
+
+		managerOnly := protected.Group("", middleware.RequireRole(d.Users, models.RoleManager))
+		managerOnly.PUT("/candidates/:id/report", candidateHandler.ValidateReport)
+		managerOnly.PUT("/candidates/:id/trial", candidateHandler.ScheduleTrial)
 
 		hrOnly := protected.Group("", middleware.RequireRole(d.Users, models.RoleHR))
 		hrOnly.DELETE("/candidates/:id", candidateHandler.Delete)
@@ -93,6 +100,11 @@ func NewRouter(d Dependencies) (*gin.Engine, error) {
 		uploads.POST("/candidates", candidateHandler.Create)
 		uploads.PATCH("/candidates/:id", candidateHandler.Update)
 	}
+
+	// Interview recordings: same idea, with their own limit.
+	recordings := r.Group("/api/v1", limitBody(maxAudioUploadBytes))
+	recordings.Use(middleware.AuthMiddleware(d.Tokens), middleware.RequireRole(d.Users, models.RoleManager))
+	recordings.POST("/candidates/:id/report", candidateHandler.GenerateReport)
 
 	return r, nil
 }
