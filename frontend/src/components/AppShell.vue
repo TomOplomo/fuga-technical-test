@@ -82,8 +82,9 @@ function leave() {
       </div>
     </header>
 
-    <!-- The only scrolling area: the page itself never scrolls or bounces. -->
-    <main class="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+    <!-- The only scrolling area: the page itself never scrolls or bounces.
+         relative: hidden inputs (sr-only is absolute) must stay inside it, or focusing one scrolls the whole page. -->
+    <main class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
       <div
         class="mx-auto flex min-h-full max-w-5xl flex-col px-6 pt-6 md:py-10"
         :class="onTab ? 'pb-32' : 'pb-[max(1.5rem,env(safe-area-inset-bottom))]'"

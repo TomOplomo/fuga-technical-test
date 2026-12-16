@@ -27,6 +27,9 @@ const (
 	StageReportToValidate    = "report_to_validate"
 	StageTrialToSchedule     = "trial_to_schedule"
 	StageTrialScheduled      = "trial_scheduled"
+	StageHRToValidate        = "hr_to_validate"
+	StageRejected            = "rejected"
+	StageValidated           = "validated"
 )
 
 // IsValidPosition reports whether position is one of the known positions.
@@ -37,6 +40,21 @@ func IsValidPosition(position string) bool {
 // IsValidContractType reports whether t is one of the known contract types.
 func IsValidContractType(t string) bool {
 	return t == ContractCDI || t == ContractCDD || t == ContractExtra
+}
+
+// Payroll is what HR adds to create the employee file. Sensitive data: only the
+// payfit response may expose it. BirthDate is YYYY-MM-DD.
+type Payroll struct {
+	Email                string
+	Phone                string
+	JobTitle             string
+	BirthDate            string
+	BirthPlace           string
+	SocialSecurityNumber string
+	StreetNumber         int
+	Street               string
+	PostalCode           string
+	City                 string
 }
 
 // Candidate is a file created by HR. The CV (PDF) is stored in the row itself.
@@ -66,6 +84,18 @@ type Candidate struct {
 	ReportAvailability string `gorm:"type:text;not null;default:''"`
 	ReportValidatedAt  *time.Time
 	TrialAt            *time.Time
+
+	// Debrief after the trial; DebriefedAt nil means none yet.
+	DebriefedAt    *time.Time
+	Hired          bool       `gorm:"not null;default:false"`
+	DebriefComment string     `gorm:"type:text;not null;default:''"`
+	StartDate      *time.Time `gorm:"type:date"`
+	EndDate        *time.Time `gorm:"type:date"`
+	WeeklyHours    *int
+
+	// HR validation; ValidatedAt nil means none yet.
+	ValidatedAt *time.Time
+	Payroll     *Payroll `gorm:"type:text;serializer:json"`
 }
 
 // Stage is where the candidate is in the hiring process.
@@ -79,6 +109,12 @@ func (c *Candidate) Stage() string {
 		return StageReportToValidate
 	case c.TrialAt == nil:
 		return StageTrialToSchedule
+	case c.ValidatedAt != nil:
+		return StageValidated
+	case c.DebriefedAt != nil && c.Hired:
+		return StageHRToValidate
+	case c.DebriefedAt != nil:
+		return StageRejected
 	default:
 		return StageTrialScheduled
 	}

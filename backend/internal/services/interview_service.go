@@ -23,11 +23,14 @@ const MaxAudioBytes = 14 << 20
 const (
 	maxInterviewNotesLen = 20000
 	maxReportLen         = 5000
+	maxCommentLen        = 5000
+	maxWeeklyHours       = 48
 )
 
 var (
 	ErrInvalidStage    = errors.New("invalid_stage")
 	ErrInvalidDate     = errors.New("invalid_date")
+	ErrInvalidHours    = errors.New("invalid_hours")
 	ErrMissingInput    = errors.New("missing_input")
 	ErrConsentRequired = errors.New("consent_required")
 	ErrInvalidAudio    = errors.New("invalid_audio")
@@ -152,13 +155,89 @@ func (s *CandidateService) ScheduleTrial(ctx context.Context, id uuid.UUID, at t
 	if !at.After(time.Now()) {
 		return nil, ErrInvalidDate
 	}
-	return s.transition(ctx, id, "report_validated_at IS NOT NULL", map[string]any{"trial_at": at})
+	return s.transition(ctx, id, "report_validated_at IS NOT NULL AND debriefed_at IS NULL", map[string]any{"trial_at": at})
+}
+
+// DebriefInput is the manager's decision after the trial. Dates are YYYY-MM-DD.
+type DebriefInput struct {
+	Hired       *bool
+	Comment     string
+	StartDate   *string
+	EndDate     *string
+	WeeklyHours *int
+}
+
+// Debrief records or replaces the decision taken after the trial.
+func (s *CandidateService) Debrief(ctx context.Context, id uuid.UUID, in DebriefInput) (*models.Candidate, error) {
+	comment := strings.TrimSpace(strings.ReplaceAll(in.Comment, "\r\n", "\n"))
+	if in.Hired == nil {
+		return nil, fmt.Errorf("%w: hired is required", ErrInvalidBody)
+	}
+	if comment == "" || utf8.RuneCountInString(comment) > maxCommentLen {
+		return nil, fmt.Errorf("%w: comment is required, %d characters at most", ErrInvalidBody, maxCommentLen)
+	}
+
+	// The contract type decides which fields apply.
+	c, err := s.Get(ctx, id)
+	if err != nil {
+		return nil, err
+	}
+	if c.TrialAt == nil {
+		return nil, ErrInvalidStage
+	}
+
+	var start, end *time.Time
+	var hours *int
+	if *in.Hired {
+		if start, err = parseDay(in.StartDate); err != nil {
+			return nil, err
+		}
+		// The contract cannot start before the day of the trial.
+		if start.Before(c.TrialAt.UTC().Truncate(24 * time.Hour)) {
+			return nil, ErrInvalidDate
+		}
+		if c.ContractType != models.ContractCDI {
+			if end, err = parseDay(in.EndDate); err != nil {
+				return nil, err
+			}
+			if end.Before(*start) {
+				return nil, ErrInvalidDate
+			}
+		}
+		if c.ContractType == models.ContractExtra {
+			hours = in.WeeklyHours
+			if hours == nil || *hours < 1 || *hours > maxWeeklyHours {
+				return nil, ErrInvalidHours
+			}
+		}
+	}
+
+	// A contract type changed meanwhile would make the fields above wrong.
+	return s.transition(ctx, id, "trial_at IS NOT NULL AND validated_at IS NULL AND contract_type = ?", map[string]any{
+		"debriefed_at":    time.Now(),
+		"hired":           *in.Hired,
+		"debrief_comment": comment,
+		"start_date":      start,
+		"end_date":        end,
+		"weekly_hours":    hours,
+	}, c.ContractType)
+}
+
+func parseDay(s *string) (*time.Time, error) {
+	if s == nil {
+		return nil, ErrInvalidDate
+	}
+	d, err := time.Parse(time.DateOnly, *s)
+	if err != nil {
+		return nil, ErrInvalidDate
+	}
+	return &d, nil
 }
 
 // transition applies changes only if the candidate is still at an allowed stage
 // (cond), in one statement so that concurrent requests cannot skip a step.
-func (s *CandidateService) transition(ctx context.Context, id uuid.UUID, cond string, changes map[string]any) (*models.Candidate, error) {
-	err := s.candidates.UpdateIf(ctx, id, cond, changes)
+func (s *CandidateService) transition(ctx context.Context, id uuid.UUID, cond string, changes map[string]any, args ...any) (*models.Candidate, error) {
+	err := s.candidates.UpdateIf(ctx, id, cond, changes, args...)
 	if err != nil && !errors.Is(err, repository.ErrNotFound) {
 		return nil, err
 	}

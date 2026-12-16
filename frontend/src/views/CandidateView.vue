@@ -3,7 +3,9 @@ import { FileText, LoaderCircle, Pencil } from '@lucide/vue'
 import { onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BackButton from '@/components/BackButton.vue'
+import DebriefSection from '@/components/DebriefSection.vue'
 import InterviewSection from '@/components/InterviewSection.vue'
+import ValidationSection from '@/components/ValidationSection.vue'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/composables/useAuth'
 import {
@@ -102,6 +104,8 @@ const date = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: '
       </Button>
 
       <InterviewSection :candidate="candidate" @update="candidate = $event" />
+      <DebriefSection :candidate="candidate" @update="candidate = $event" />
+      <ValidationSection :candidate="candidate" @update="candidate = $event" />
 
       <template v-if="user?.role === 'hr'">
         <Button as-child class="h-12 text-base">

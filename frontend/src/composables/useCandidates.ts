@@ -9,12 +9,18 @@ export type Stage =
   | 'report_to_validate'
   | 'trial_to_schedule'
   | 'trial_scheduled'
+  | 'hr_to_validate'
+  | 'rejected'
+  | 'validated'
 export const stageLabels: Record<Stage, string> = {
   interview_to_schedule: 'Entretien à planifier',
   interview_scheduled: 'Entretien prévu',
   report_to_validate: 'Rapport à valider',
   trial_to_schedule: 'Essai à planifier',
   trial_scheduled: 'Essai prévu',
+  hr_to_validate: 'À valider par les RH',
+  rejected: 'Non retenu',
+  validated: 'Dossier validé',
 }
 
 export interface Report {
@@ -24,7 +30,46 @@ export interface Report {
   availability: string
 }
 
+export interface Debrief {
+  hired: boolean
+  comment: string
+  start_date: string | null // YYYY-MM-DD
+  end_date: string | null
+  weekly_hours: number | null
+}
+
+export interface PayrollForm {
+  job_title: string
+  email: string
+  phone: string
+  birth_date: string
+  birth_place: string
+  social_security_number: string
+  street_number: number
+  street: string
+  postal_code: string
+  city: string
+}
+
+/** What would be sent to PayFit (HR only). */
+export interface PayfitRecord {
+  collaborator: {
+    firstName: string
+    lastName: string
+    personalEmail: string
+    personalPhoneNumber?: string
+    socialSecurityNumber?: string
+    personalAddress: { streetNumber: number; addressFirstLine: string; postCode: string; city: string; country: string }
+    birthInformation: { birthDate: string; birthPlace?: string }
+  }
+  contract: { jobTitle: string; startDate: string }
+  to_complete_in_payfit: { contract_type: ContractType; end_date: string | null; weekly_hours: number | null }
+}
+
 export interface Candidate {
+  validated_at: string | null
+  debrief: Debrief | null
+  debriefed_at: string | null
   stage: Stage
   interview_at: string | null
   interview_notes: string
@@ -83,6 +128,11 @@ const messages: Record<string, string> = {
   invalid_audio: "Ce format audio n'est pas accepté. Utilisez un fichier m4a, mp3, wav ou webm.",
   audio_too_large: "L'enregistrement dépasse 14 Mo.",
   ai_not_configured: "L'IA n'est pas configurée sur le serveur (clé Gemini manquante).",
+  invalid_email: 'Vérifiez l’adresse e-mail.',
+  invalid_postal_code: 'Le code postal comporte 5 chiffres.',
+  invalid_ssn: 'Le numéro de sécurité sociale comporte 15 chiffres.',
+  invalid_hours: 'Indiquez les heures par semaine, de 1 à 48.',
+  contract_locked: 'Le contrat ne peut plus changer : le débrief en dépend.',
   ai_failed: "L'IA n'a pas pu rédiger le rapport. Réessayez, rien n'est perdu.",
 }
 export function errorMessage(e: unknown): string {
@@ -116,6 +166,11 @@ const putJson = (path: string, body: unknown) =>
 export const scheduleInterview = (id: string, at: string) => putJson(`/candidates/${id}/interview`, { interview_at: at })
 export const validateReport = (id: string, report: Report) => putJson(`/candidates/${id}/report`, report)
 export const scheduleTrial = (id: string, at: string) => putJson(`/candidates/${id}/trial`, { trial_at: at })
+
+export const saveDebrief = (id: string, debrief: Debrief) => putJson(`/candidates/${id}/debrief`, debrief)
+
+export const validateCandidate = (id: string, form: PayrollForm) => putJson(`/candidates/${id}/validation`, form)
+export const getPayfit = (id: string) => api<PayfitRecord>(`/candidates/${id}/payfit`)
 
 /** Sends notes and/or audio to the AI. The audio is not stored by the server. */
 export function generateReport(id: string, notes: string, audio: Blob | null) {

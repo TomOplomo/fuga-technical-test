@@ -34,6 +34,7 @@ var (
 	ErrInvalidCV           = errors.New("invalid_cv")
 	ErrCVTooLarge          = errors.New("cv_too_large")
 	ErrCandidateNotFound   = errors.New("candidate_not_found")
+	ErrContractLocked      = errors.New("contract_locked")
 )
 
 // CVFile is an uploaded CV, not yet checked.
@@ -119,6 +120,14 @@ func (s *CandidateService) Update(ctx context.Context, id uuid.UUID, in Candidat
 	if len(changes) > 0 {
 		if changes["cv"] != nil {
 			changes["cv_content_type"] = pdfType
+		}
+		// The debrief fields depend on the contract type: it cannot change afterwards.
+		if contract, ok := changes["contract_type"]; ok {
+			c, err := s.transition(ctx, id, "(debriefed_at IS NULL OR contract_type = ?)", changes, contract)
+			if errors.Is(err, ErrInvalidStage) {
+				return nil, ErrContractLocked
+			}
+			return c, err
 		}
 		if err := s.candidates.Update(ctx, id, changes); err != nil {
 			return nil, mapNotFound(err)

@@ -87,9 +87,12 @@ func NewRouter(d Dependencies) (*gin.Engine, error) {
 		managerOnly := protected.Group("", middleware.RequireRole(d.Users, models.RoleManager))
 		managerOnly.PUT("/candidates/:id/report", candidateHandler.ValidateReport)
 		managerOnly.PUT("/candidates/:id/trial", candidateHandler.ScheduleTrial)
+		managerOnly.PUT("/candidates/:id/debrief", candidateHandler.Debrief)
 
 		hrOnly := protected.Group("", middleware.RequireRole(d.Users, models.RoleHR))
 		hrOnly.DELETE("/candidates/:id", candidateHandler.Delete)
+		hrOnly.PUT("/candidates/:id/validation", candidateHandler.Validate)
+		hrOnly.GET("/candidates/:id/payfit", candidateHandler.Payfit)
 	}
 
 	// CV uploads: same auth, bigger body limit (the group-level 1 MB reader of

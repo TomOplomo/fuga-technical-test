@@ -184,10 +184,20 @@ func (h *CandidateHandler) fail(c *gin.Context, err error, logMsg string) {
 		respondError(c, http.StatusRequestEntityTooLarge, "cv_too_large", "cv must be 5 MB or less")
 	case errors.Is(err, services.ErrCandidateNotFound):
 		respondError(c, http.StatusNotFound, "candidate_not_found", "")
+	case errors.Is(err, services.ErrContractLocked):
+		respondError(c, http.StatusConflict, "contract_locked", "contract_type cannot change after the debrief")
+	case errors.Is(err, services.ErrInvalidEmail):
+		respondError(c, http.StatusBadRequest, "invalid_email", "email is not valid")
+	case errors.Is(err, services.ErrInvalidPostalCode):
+		respondError(c, http.StatusBadRequest, "invalid_postal_code", "postal_code must be 5 digits")
+	case errors.Is(err, services.ErrInvalidSSN):
+		respondError(c, http.StatusBadRequest, "invalid_ssn", "social_security_number must be 15 digits")
+	case errors.Is(err, services.ErrInvalidHours):
+		respondError(c, http.StatusBadRequest, "invalid_hours", "weekly_hours must be between 1 and 48")
 	case errors.Is(err, services.ErrInvalidStage):
 		respondError(c, http.StatusConflict, "invalid_stage", "not allowed at this stage of the candidate")
 	case errors.Is(err, services.ErrInvalidDate):
-		respondError(c, http.StatusBadRequest, "invalid_date", "date must be RFC3339, and in the future for a trial")
+		respondError(c, http.StatusBadRequest, "invalid_date", "invalid date: RFC3339 (in the future for a trial), or YYYY-MM-DD with end_date not before start_date")
 	case errors.Is(err, services.ErrMissingInput):
 		respondError(c, http.StatusBadRequest, "missing_input", "notes or audio is required")
 	case errors.Is(err, services.ErrConsentRequired):

@@ -120,6 +120,18 @@ const showCapture = computed(
 )
 const showReport = computed(() => !!props.candidate.report && !showCapture.value)
 
+// Only the arrival time is asked: the shift length sent to Skello is an assumption.
+const SHIFT_HOURS = 3
+const hour = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
+const skelloShift = computed(() => {
+  if (!props.candidate.trial_at) return ''
+  const from = new Date(props.candidate.trial_at)
+  const to = new Date(from.getTime() + SHIFT_HOURS * 3_600_000)
+  const day = from.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })
+  const position = props.candidate.position === 'kitchen' ? 'cuisine' : 'salle'
+  return `${props.candidate.first_name} ${props.candidate.last_name}, essai en ${position}, le ${day} de ${hour(from)} à ${hour(to)}`
+})
+
 const card = 'flex flex-col gap-4 rounded-3xl border-2 bg-card p-5'
 const field = 'w-full rounded-2xl border-2 bg-background px-4 py-3 text-base text-foreground'
 const link = 'w-fit cursor-pointer text-base text-foreground/60 underline underline-offset-4 hover:text-primary'
@@ -206,9 +218,9 @@ const link = 'w-fit cursor-pointer text-base text-foreground/60 underline underl
   </section>
 
   <!-- Trial date -->
-  <section v-if="stage === 'trial_to_schedule' || stage === 'trial_scheduled'" :class="card">
+  <section v-if="stage === 'trial_to_schedule' || candidate.trial_at" :class="card">
     <h2 class="text-lg">Essai</h2>
-    <template v-if="isManager && (stage === 'trial_to_schedule' || editingTrial)">
+    <template v-if="isManager && (stage === 'trial_to_schedule' || (editingTrial && stage === 'trial_scheduled'))">
       <label class="flex flex-col gap-2">
         <span>Date et heure d'arrivée</span>
         <input v-model="trialAt" type="datetime-local" :class="field" />
@@ -220,7 +232,12 @@ const link = 'w-fit cursor-pointer text-base text-foreground/60 underline underl
     <p v-else-if="stage === 'trial_to_schedule'" class="text-foreground/60">Le manager n'a pas encore fixé la date.</p>
     <template v-else>
       <p class="first-letter:uppercase">{{ dateTime(candidate.trial_at!) }}</p>
-      <button v-if="isManager" type="button" :class="link" @click="editingTrial = true">Changer la date</button>
+      <div class="rounded-2xl bg-muted px-4 py-3 text-sm">
+        <p class="font-medium text-primary">Créneau envoyé à Skello (simulé)</p>
+        <p>{{ skelloShift }}</p>
+        <p class="text-foreground/60">Durée supposée : {{ SHIFT_HOURS }} h.</p>
+      </div>
+      <button v-if="isManager && stage === 'trial_scheduled'" type="button" :class="link" @click="editingTrial = true">Changer la date</button>
     </template>
   </section>
 

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"fuga-backend/internal/ai"
+	"fuga-backend/internal/models"
 	"fuga-backend/internal/services"
 
 	"github.com/gin-gonic/gin"
@@ -113,6 +114,59 @@ func (h *CandidateHandler) ScheduleTrial(c *gin.Context) {
 		return
 	}
 	c.JSON(http.StatusOK, toCandidateResponse(cand))
+}
+
+// Debrief answers PUT /candidates/:id/debrief.
+func (h *CandidateHandler) Debrief(c *gin.Context) {
+	id, ok := parseID(c)
+	if !ok {
+		return
+	}
+	var req DebriefRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		respondError(c, http.StatusBadRequest, "invalid_body", "")
+		return
+	}
+	cand, err := h.candidates.Debrief(c.Request.Context(), id, services.DebriefInput(req))
+	if err != nil {
+		h.fail(c, err, "Debrief failed")
+		return
+	}
+	c.JSON(http.StatusOK, toCandidateResponse(cand))
+}
+
+// Validate answers PUT /candidates/:id/validation.
+func (h *CandidateHandler) Validate(c *gin.Context) {
+	id, ok := parseID(c)
+	if !ok {
+		return
+	}
+	var req ValidationRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		respondError(c, http.StatusBadRequest, "invalid_body", "")
+		return
+	}
+	cand, err := h.candidates.Validate(c.Request.Context(), id, models.Payroll(req))
+	if err != nil {
+		h.fail(c, err, "Validate candidate failed")
+		return
+	}
+	c.JSON(http.StatusOK, toCandidateResponse(cand))
+}
+
+// Payfit answers GET /candidates/:id/payfit.
+func (h *CandidateHandler) Payfit(c *gin.Context) {
+	id, ok := parseID(c)
+	if !ok {
+		return
+	}
+	cand, err := h.candidates.Validated(c.Request.Context(), id)
+	if err != nil {
+		h.fail(c, err, "Get PayFit file failed")
+		return
+	}
+	c.Header("Cache-Control", "no-store")
+	c.JSON(http.StatusOK, toPayfitResponse(cand))
 }
 
 func readReportForm(c *gin.Context) (services.ReportInput, error) {

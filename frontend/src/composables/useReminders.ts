@@ -35,7 +35,7 @@ const time = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minut
 // shortcut: nothing is pushed to Slack; a real send needs a server-side scheduler.
 const reminders = computed<Reminder[]>(() =>
   candidates.value
-    .filter((c) => c.trial_at && Date.parse(c.trial_at) > now.value - KEEP_MS)
+    .filter((c) => c.trial_at && !c.debriefed_at && Date.parse(c.trial_at) > now.value - KEEP_MS)
     .sort((a, b) => Date.parse(a.trial_at!) - Date.parse(b.trial_at!))
     .map((c) => {
       const trial = new Date(c.trial_at!)

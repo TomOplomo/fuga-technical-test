@@ -3,8 +3,10 @@ package database
 import (
 	"context"
 	"fmt"
+	stdlog "log"
 	"net"
 	"net/url"
+	"os"
 	"time"
 
 	"fuga-backend/internal/config"
@@ -41,7 +43,12 @@ func Connect(ctx context.Context, cfg config.DBConfig, production bool) (*gorm.D
 	gormCfg := &gorm.Config{
 		// Turns PostgreSQL unique violations into gorm.ErrDuplicatedKey.
 		TranslateError: true,
-		Logger:         gormlogger.Default.LogMode(logLevel),
+		// Parameter values (payroll data) never appear in slow or failed query logs.
+		Logger: gormlogger.New(stdlog.New(os.Stdout, "\r\n", stdlog.LstdFlags), gormlogger.Config{
+			SlowThreshold:        200 * time.Millisecond,
+			LogLevel:             logLevel,
+			ParameterizedQueries: true,
+		}),
 	}
 
 	var (

@@ -26,6 +26,100 @@ type TrialRequest struct {
 	TrialAt string `json:"trial_at"`
 }
 
+// DebriefRequest is the body of PUT /candidates/:id/debrief.
+type DebriefRequest struct {
+	Hired       *bool   `json:"hired"`
+	Comment     string  `json:"comment"`
+	StartDate   *string `json:"start_date"`
+	EndDate     *string `json:"end_date"`
+	WeeklyHours *int    `json:"weekly_hours"`
+}
+
+// DebriefResponse is the debrief of a candidate. Dates are YYYY-MM-DD.
+type DebriefResponse struct {
+	Hired       bool    `json:"hired"`
+	Comment     string  `json:"comment"`
+	StartDate   *string `json:"start_date"`
+	EndDate     *string `json:"end_date"`
+	WeeklyHours *int    `json:"weekly_hours"`
+}
+
+// ValidationRequest is the body of PUT /candidates/:id/validation.
+// Same fields, in the same order, as models.Payroll.
+type ValidationRequest struct {
+	Email                string `json:"email"`
+	Phone                string `json:"phone"`
+	JobTitle             string `json:"job_title"`
+	BirthDate            string `json:"birth_date"`
+	BirthPlace           string `json:"birth_place"`
+	SocialSecurityNumber string `json:"social_security_number"`
+	StreetNumber         int    `json:"street_number"`
+	Street               string `json:"street"`
+	PostalCode           string `json:"postal_code"`
+	City                 string `json:"city"`
+}
+
+// PayfitResponse is what would be sent to PayFit (nothing is actually sent).
+type PayfitResponse struct {
+	Collaborator       PayfitCollaborator `json:"collaborator"`
+	Contract           PayfitContract     `json:"contract"`
+	ToCompleteInPayfit PayfitToComplete   `json:"to_complete_in_payfit"`
+}
+
+type PayfitCollaborator struct {
+	FirstName            string                 `json:"firstName"`
+	LastName             string                 `json:"lastName"`
+	PersonalEmail        string                 `json:"personalEmail"`
+	PersonalPhoneNumber  string                 `json:"personalPhoneNumber,omitempty"`
+	SocialSecurityNumber string                 `json:"socialSecurityNumber,omitempty"`
+	PersonalAddress      PayfitAddress          `json:"personalAddress"`
+	BirthInformation     PayfitBirthInformation `json:"birthInformation"`
+}
+
+type PayfitAddress struct {
+	StreetNumber     int    `json:"streetNumber"`
+	AddressFirstLine string `json:"addressFirstLine"`
+	PostCode         string `json:"postCode"`
+	City             string `json:"city"`
+	Country          string `json:"country"`
+}
+
+type PayfitBirthInformation struct {
+	BirthDate  string `json:"birthDate"`
+	BirthPlace string `json:"birthPlace,omitempty"`
+}
+
+type PayfitContract struct {
+	JobTitle  string  `json:"jobTitle"`
+	StartDate *string `json:"startDate"`
+}
+
+type PayfitToComplete struct {
+	ContractType string  `json:"contract_type"`
+	EndDate      *string `json:"end_date"`
+	WeeklyHours  *int    `json:"weekly_hours"`
+}
+
+// toPayfitResponse expects a validated candidate (Payroll set).
+func toPayfitResponse(c *models.Candidate) PayfitResponse {
+	p := c.Payroll
+	return PayfitResponse{
+		Collaborator: PayfitCollaborator{
+			FirstName: c.FirstName, LastName: c.LastName,
+			PersonalEmail: p.Email, PersonalPhoneNumber: p.Phone, SocialSecurityNumber: p.SocialSecurityNumber,
+			PersonalAddress: PayfitAddress{
+				StreetNumber: p.StreetNumber, AddressFirstLine: p.Street,
+				PostCode: p.PostalCode, City: p.City, Country: "FR",
+			},
+			BirthInformation: PayfitBirthInformation{BirthDate: p.BirthDate, BirthPlace: p.BirthPlace},
+		},
+		Contract: PayfitContract{JobTitle: p.JobTitle, StartDate: formatDay(c.StartDate)},
+		ToCompleteInPayfit: PayfitToComplete{
+			ContractType: c.ContractType, EndDate: formatDay(c.EndDate), WeeklyHours: c.WeeklyHours,
+		},
+	}
+}
+
 // UserResponse is the public view of a user.
 type UserResponse struct {
 	ID   string `json:"id"`
@@ -79,6 +173,18 @@ type CandidateResponse struct {
 	Report            *ai.Report `json:"report"`
 	ReportValidatedAt *time.Time `json:"report_validated_at"`
 	TrialAt           *time.Time `json:"trial_at"`
+
+	Debrief     *DebriefResponse `json:"debrief"`
+	DebriefedAt *time.Time       `json:"debriefed_at"`
+	ValidatedAt *time.Time       `json:"validated_at"`
+}
+
+func formatDay(t *time.Time) *string {
+	if t == nil {
+		return nil
+	}
+	s := t.Format(time.DateOnly)
+	return &s
 }
 
 func toCandidateResponse(c *models.Candidate) CandidateResponse {
@@ -89,6 +195,13 @@ func toCandidateResponse(c *models.Candidate) CandidateResponse {
 			Experience: c.ReportExperience, Availability: c.ReportAvailability,
 		}
 	}
+	var debrief *DebriefResponse
+	if c.DebriefedAt != nil {
+		debrief = &DebriefResponse{
+			Hired: c.Hired, Comment: c.DebriefComment,
+			StartDate: formatDay(c.StartDate), EndDate: formatDay(c.EndDate), WeeklyHours: c.WeeklyHours,
+		}
+	}
 	return CandidateResponse{
 		ID: c.ID.String(), FirstName: c.FirstName, LastName: c.LastName,
 		Position: c.Position, ContractType: c.ContractType, Notes: c.Notes,
@@ -96,6 +209,7 @@ func toCandidateResponse(c *models.Candidate) CandidateResponse {
 		CreatedAt: c.CreatedAt, UpdatedAt: c.UpdatedAt,
 		Stage: c.Stage(), InterviewAt: c.InterviewAt, InterviewNotes: c.InterviewNotes,
 		Report: report, ReportValidatedAt: c.ReportValidatedAt, TrialAt: c.TrialAt,
+		Debrief: debrief, DebriefedAt: c.DebriefedAt, ValidatedAt: c.ValidatedAt,
 	}
 }
 
