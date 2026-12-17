@@ -51,7 +51,7 @@ func main() {
 		DB:        db,
 		Tokens:    tokens,
 		Users:     userRepo,
-		Auth:      services.NewAuthService(userRepo, tokens),
+		Auth:      services.NewAuthService(userRepo, tokens, cfg.DemoPassword),
 		User:      services.NewUserService(userRepo),
 		Candidate: services.NewCandidateService(candidateRepo, ai.New(cfg.GeminiAPIKey, cfg.GeminiModel)),
 	})

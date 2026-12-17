@@ -33,11 +33,11 @@ function logout() {
   localStorage.removeItem(USER_KEY)
 }
 
-async function login(role: Role) {
+async function login(role: Role, password: string) {
   const data = await api<{ access_token: string; user: User }>('/auth/login', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ role }),
+    body: JSON.stringify({ role, password }),
   })
   token.value = data.access_token
   user.value = data.user

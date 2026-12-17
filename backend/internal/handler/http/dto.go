@@ -13,7 +13,8 @@ import (
 
 // LoginRequest is the body of POST /auth/login.
 type LoginRequest struct {
-	Role string `json:"role" binding:"required"`
+	Role     string `json:"role" binding:"required"`
+	Password string `json:"password" binding:"max=200"`
 }
 
 // InterviewRequest is the body of PUT /candidates/:id/interview.

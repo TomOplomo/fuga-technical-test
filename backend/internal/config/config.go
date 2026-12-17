@@ -23,6 +23,9 @@ type Config struct {
 	GeminiAPIKey string
 	GeminiModel  string
 
+	// Shared password of the demo accounts. Empty (development only) turns the check off.
+	DemoPassword string
+
 	// Browser origins allowed by CORS (e.g. "http://localhost:5173").
 	AllowedOrigins []string
 }
@@ -46,7 +49,10 @@ type JWTConfig struct {
 }
 
 // minJWTSecretBytes is the minimum length of JWT_SECRET (256 bits).
-const minJWTSecretBytes = 32
+const (
+	minJWTSecretBytes    = 32
+	minDemoPasswordBytes = 12
+)
 
 // IsProduction is true for every environment except "development".
 // The secure behaviour is therefore the default: a missing or misspelled
@@ -73,6 +79,7 @@ func Load() (*Config, error) {
 		AllowedOrigins: splitList(os.Getenv("ALLOWED_ORIGINS")),
 		GeminiAPIKey:   getEnv("GEMINI_API_KEY", ""),
 		GeminiModel:    getEnv("GEMINI_MODEL", "gemini-3.5-flash-lite"),
+		DemoPassword:   os.Getenv("DEMO_PASSWORD"),
 	}
 
 	if p, err := strconv.Atoi(cfg.Port); err != nil || p < 1 || p > 65535 {
@@ -106,6 +113,11 @@ func Load() (*Config, error) {
 	case "disable", "require", "verify-ca", "verify-full":
 	default:
 		errs = append(errs, fmt.Errorf("DB_SSLMODE must be disable, require, verify-ca or verify-full, got %q", cfg.DB.SSLMode))
+	}
+
+	// Long enough that guessing it is hopeless: there is no login rate limit.
+	if cfg.IsProduction() && len(cfg.DemoPassword) < minDemoPasswordBytes {
+		errs = append(errs, fmt.Errorf("DEMO_PASSWORD must be at least %d characters in production", minDemoPasswordBytes))
 	}
 
 	// JWT

@@ -12,6 +12,7 @@ const router = useRouter()
 const { login } = useAuth()
 const loading = ref<Role | null>(null)
 const error = ref('')
+const password = ref('')
 
 // French menu of fugafamily.com, shown for the look only.
 const menu = ['À propos', 'Nos adresses', 'Programmation', 'Carte cadeau', 'Votre événement', 'Fugazette', 'Jobs']
@@ -26,10 +27,13 @@ async function choose(role: Role) {
   loading.value = role
   error.value = ''
   try {
-    await login(role)
+    await login(role, password.value)
     router.replace('/home')
-  } catch {
-    error.value = 'Le serveur ne répond pas. Vérifiez votre connexion, puis choisissez à nouveau votre profil.'
+  } catch (e) {
+    error.value =
+      (e as { code?: string }).code === 'invalid_password'
+        ? 'Mot de passe incorrect.'
+        : 'Le serveur ne répond pas. Vérifiez votre connexion, puis choisissez à nouveau votre profil.'
   } finally {
     loading.value = null
   }
@@ -99,8 +103,18 @@ if (window.matchMedia('(min-width: 768px)').matches) {
           Choisissez votre profil pour tester l'application
         </h1>
 
-        <div>
-          <ul class="divide-y divide-primary/15">
+        <div class="mt-4 md:mt-0">
+          <!-- Shared demo password, given with the link: the profile buttons send it -->
+          <label for="demo-password" class="block text-sm font-medium text-foreground">Mot de passe de démo</label>
+          <input
+            id="demo-password"
+            v-model="password"
+            type="password"
+            autocomplete="current-password"
+            class="mt-1 h-11 w-full rounded-md border border-primary/40 bg-card px-3 text-base text-foreground outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
+            @keydown.enter.prevent
+          />
+          <ul class="mt-2 divide-y divide-primary/15">
             <li v-for="r in roles" :key="r.role">
               <button
                 type="button"
