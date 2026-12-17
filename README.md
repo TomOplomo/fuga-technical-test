@@ -205,6 +205,60 @@ Le sujet demande de ne pas connecter ces outils, mais de **montrer ce qui serait
 | **Skello** | Le créneau d'essai (heure d'arrivée + durée de service supposée de 3 h) | Fiche candidat (bloc « Créneau envoyé à Skello ») et page **Planning** |
 | **PayFit** | La fiche salarié : identité, contact, adresse, naissance, n° de sécurité sociale, poste, type de contrat, date de début | Fiche candidat après validation RH (route `GET /candidates/:id/payfit`) |
 
+### Exemples de ce qui serait envoyé
+
+Les exemples ci-dessous reprennent les données de démo et le format exact produit par le code.
+
+**Slack**, rappel à l'équipe du restaurant, 2 h avant l'essai ([`useReminders.ts`](frontend/src/composables/useReminders.ts)) :
+
+```text
+⏰ Rappel d'essai
+Léa Fontaine arrive jeudi 24 décembre à 18:30.
+Poste visé : salle.
+```
+
+**Skello**, créneau d'essai créé à la fixation de la date ([`InterviewSection.vue`](frontend/src/components/InterviewSection.vue)). Seule l'heure d'arrivée est saisie : la fin est calculée avec une durée de service supposée de 3 h.
+
+```text
+Léa Fontaine, essai en salle, le 24 décembre de 18:30 à 21:30
+```
+
+**PayFit**, fiche salarié préparée après la validation RH, réponse de `GET /api/v1/candidates/:id/payfit` ([`dto.go`](backend/internal/handler/http/dto.go)). Exemple pour un extra en cuisine :
+
+```json
+{
+  "collaborator": {
+    "firstName": "Julien",
+    "lastName": "Marchand",
+    "personalEmail": "julien.marchand@example.com",
+    "personalPhoneNumber": "06 12 34 56 78",
+    "socialSecurityNumber": "1 98 04 69 123 456 78",
+    "personalAddress": {
+      "streetNumber": 12,
+      "addressFirstLine": "rue de la République",
+      "postCode": "69002",
+      "city": "Lyon",
+      "country": "FR"
+    },
+    "birthInformation": {
+      "birthDate": "1998-04-12",
+      "birthPlace": "Lyon"
+    }
+  },
+  "contract": {
+    "jobTitle": "Commis de cuisine",
+    "startDate": "2026-12-10"
+  },
+  "to_complete_in_payfit": {
+    "contract_type": "extra",
+    "end_date": "2027-03-10",
+    "weekly_hours": 20
+  }
+}
+```
+
+Le téléphone, le n° de sécurité sociale et le lieu de naissance sont facultatifs : ils disparaissent du JSON s'ils ne sont pas renseignés. Pour un CDI, `end_date` et `weekly_hours` valent `null`.
+
 La fiche PayFit est construite sur le format de l'API PayFit (`collaborator`, `contract`) et isole dans `to_complete_in_payfit` ce que PayFit ne prend pas à la création (type de contrat, date de fin, heures hebdo).
 
 **Pour les brancher vraiment** : Slack via un webhook entrant déclenché par une tâche planifiée côté serveur (aujourd'hui le rappel est calculé dans le navigateur) ; Skello via son API de planning à la fixation de l'essai ; PayFit via son API partenaire à la validation RH. Dans les trois cas : un envoi idempotent, journalisé, avec reprise en cas d'échec.
