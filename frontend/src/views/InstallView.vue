@@ -16,7 +16,7 @@ function skip() {
 <template>
   <main class="mx-auto flex w-full min-h-0 flex-1 overflow-y-auto max-w-md flex-col justify-between gap-8 px-6 pt-[max(2.5rem,env(safe-area-inset-top))] pb-[max(2.5rem,env(safe-area-inset-bottom))]">
     <div class="space-y-6">
-      <p class="font-heading text-2xl font-extrabold text-primary">FUGA</p>
+      <p class="text-lg font-semibold">FUGA</p>
       <h1 class="text-4xl leading-tight">
         Une vraie app,<br />sur votre écran d'accueil
       </h1>
@@ -24,7 +24,7 @@ function skip() {
         Installez l'app sur votre écran d'accueil : elle s'ouvre en plein écran, comme une vraie app.
       </p>
 
-      <Button v-if="canPrompt" class="h-12 w-full text-base" @click="install">
+      <Button v-if="canPrompt" class="h-10 w-full" @click="install">
         <Download aria-hidden="true" /> Installer l'application
       </Button>
 
@@ -49,7 +49,7 @@ function skip() {
       </p>
     </div>
 
-    <Button class="h-12 w-full text-base" @click="skip">
+    <Button class="h-10 w-full" @click="skip">
       Continuer dans le navigateur
     </Button>
   </main>

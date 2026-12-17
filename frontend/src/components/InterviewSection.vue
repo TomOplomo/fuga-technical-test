@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { SHIFT_HOURS } from '@/composables/useWeek'
 import { CalendarClock, LoaderCircle, Mic, Sparkles, Square, Upload } from '@lucide/vue'
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
@@ -121,7 +122,6 @@ const showCapture = computed(
 const showReport = computed(() => !!props.candidate.report && !showCapture.value)
 
 // Only the arrival time is asked: the shift length sent to Skello is an assumption.
-const SHIFT_HOURS = 3
 const hour = (d: Date) => d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })
 const skelloShift = computed(() => {
   if (!props.candidate.trial_at) return ''
@@ -132,21 +132,21 @@ const skelloShift = computed(() => {
   return `${props.candidate.first_name} ${props.candidate.last_name}, essai en ${position}, le ${day} de ${hour(from)} à ${hour(to)}`
 })
 
-const card = 'flex flex-col gap-4 rounded-md border bg-card p-5'
-const field = 'w-full rounded-md border bg-background px-4 py-3 text-base text-foreground'
-const link = 'w-fit cursor-pointer text-base text-foreground/60 underline underline-offset-4 hover:text-primary'
+const card = 'flex flex-col gap-4 rounded-md border bg-card p-5 text-sm'
+const field = 'w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20'
+const link = 'w-fit cursor-pointer text-base text-muted-foreground underline underline-offset-4 hover:text-primary'
 </script>
 
 <template>
   <!-- Interview date -->
   <section :class="card">
-    <h2 class="text-lg">Entretien</h2>
+    <h2 class="text-base">Entretien</h2>
     <template v-if="stage === 'interview_to_schedule' || editingInterview">
       <label class="flex flex-col gap-2">
         <span>Date et heure</span>
         <input v-model="interviewAt" type="datetime-local" :class="field" />
       </label>
-      <Button class="h-12 text-base" :disabled="busy" @click="saveInterview">
+      <Button class="h-10 px-4" :disabled="busy" @click="saveInterview">
         <CalendarClock aria-hidden="true" /> {{ editingInterview ? 'Enregistrer la date' : "Planifier l'entretien" }}
       </Button>
     </template>
@@ -155,7 +155,7 @@ const link = 'w-fit cursor-pointer text-base text-foreground/60 underline underl
       <button v-if="stage === 'interview_scheduled'" type="button" :class="link" @click="editingInterview = true">
         Changer la date
       </button>
-      <p v-if="stage === 'interview_scheduled' && !isManager" class="text-foreground/60">
+      <p v-if="stage === 'interview_scheduled' && !isManager" class="text-muted-foreground">
         En attente du compte rendu du manager.
       </p>
     </template>
@@ -163,20 +163,20 @@ const link = 'w-fit cursor-pointer text-base text-foreground/60 underline underl
 
   <!-- Notes / recording (manager) -->
   <section v-if="showCapture" :class="card">
-    <h2 class="text-lg">Compte rendu</h2>
+    <h2 class="text-base">Compte rendu</h2>
     <label class="flex cursor-pointer items-start gap-3">
       <input v-model="consent" type="checkbox" class="mt-1 size-5 accent-primary" />
       <span>Le candidat accepte que l'entretien soit enregistré et analysé par une IA.</span>
     </label>
 
-    <Button v-if="recording" class="h-12 text-base" @click="stop">
+    <Button v-if="recording" class="h-10 px-4" @click="stop">
       <Square aria-hidden="true" /> Arrêter ({{ clock }})
     </Button>
     <template v-else>
-      <Button class="h-12 text-base" :disabled="!consent || busy" @click="record">
+      <Button class="h-10 px-4" :disabled="!consent || busy" @click="record">
         <Mic aria-hidden="true" /> {{ audio ? 'Recommencer' : "Enregistrer l'entretien" }}
       </Button>
-      <label class="flex w-fit cursor-pointer items-center gap-2 text-foreground/60 hover:text-primary">
+      <label class="flex w-fit cursor-pointer items-center gap-2 text-muted-foreground hover:text-primary">
         <Upload class="size-4" aria-hidden="true" /> Importer un fichier audio
         <input type="file" accept="audio/*" class="sr-only" @change="pickAudio" />
       </label>
@@ -189,7 +189,7 @@ const link = 'w-fit cursor-pointer text-base text-foreground/60 underline underl
       <textarea v-model="notes" rows="5" maxlength="20000" :class="[field, 'resize-y']" />
     </label>
 
-    <Button class="h-12 text-base" :disabled="!canSend || busy" @click="send">
+    <Button class="h-10 px-4" :disabled="!canSend || busy" @click="send">
       <LoaderCircle v-if="busy" class="animate-spin" aria-hidden="true" />
       <Sparkles v-else aria-hidden="true" />
       {{ busy ? "L'IA rédige le rapport…" : 'Rédiger le rapport' }}
@@ -199,17 +199,17 @@ const link = 'w-fit cursor-pointer text-base text-foreground/60 underline underl
 
   <!-- AI report -->
   <section v-if="showReport" :class="card">
-    <h2 class="text-lg">Rapport d'entretien</h2>
-    <p v-if="stage === 'report_to_validate'" class="text-foreground/60">
+    <h2 class="text-base">Rapport d'entretien</h2>
+    <p v-if="stage === 'report_to_validate'" class="text-muted-foreground">
       {{ isManager ? "Rédigé par une IA : relisez et corrigez avant de valider." : "Rédigé par une IA, pas encore validé par le manager." }}
     </p>
     <div v-for="r in rubrics" :key="r.key">
-      <label :for="r.key" class="mb-1 block font-heading font-extrabold text-primary">{{ r.title }}</label>
+      <label :for="r.key" class="mb-1 block text-sm font-medium">{{ r.title }}</label>
       <textarea v-if="editable" :id="r.key" v-model="draft[r.key]" rows="4" maxlength="5000" :class="[field, 'resize-y']" />
       <p v-else class="whitespace-pre-line">{{ candidate.report![r.key] }}</p>
     </div>
     <template v-if="editable">
-      <Button class="h-12 text-base" :disabled="busy" @click="run(() => validateReport(candidate.id, draft))">
+      <Button class="h-10 px-4" :disabled="busy" @click="run(() => validateReport(candidate.id, draft))">
         <LoaderCircle v-if="busy" class="animate-spin" aria-hidden="true" />
         Valider le rapport
       </Button>
@@ -219,23 +219,23 @@ const link = 'w-fit cursor-pointer text-base text-foreground/60 underline underl
 
   <!-- Trial date -->
   <section v-if="stage === 'trial_to_schedule' || candidate.trial_at" :class="card">
-    <h2 class="text-lg">Essai</h2>
+    <h2 class="text-base">Essai</h2>
     <template v-if="isManager && (stage === 'trial_to_schedule' || (editingTrial && stage === 'trial_scheduled'))">
       <label class="flex flex-col gap-2">
         <span>Date et heure d'arrivée</span>
         <input v-model="trialAt" type="datetime-local" :class="field" />
       </label>
-      <Button class="h-12 text-base" :disabled="busy" @click="saveTrial">
+      <Button class="h-10 px-4" :disabled="busy" @click="saveTrial">
         <CalendarClock aria-hidden="true" /> Fixer la date d'essai
       </Button>
     </template>
-    <p v-else-if="stage === 'trial_to_schedule'" class="text-foreground/60">Le manager n'a pas encore fixé la date.</p>
+    <p v-else-if="stage === 'trial_to_schedule'" class="text-muted-foreground">Le manager n'a pas encore fixé la date.</p>
     <template v-else>
       <p class="first-letter:uppercase">{{ dateTime(candidate.trial_at!) }}</p>
       <div class="rounded-sm bg-muted px-4 py-3 text-sm">
         <p class="font-medium text-primary">Créneau envoyé à Skello (simulé)</p>
         <p>{{ skelloShift }}</p>
-        <p class="text-foreground/60">Durée supposée : {{ SHIFT_HOURS }} h.</p>
+        <p class="text-muted-foreground">Durée supposée : {{ SHIFT_HOURS }} h.</p>
       </div>
       <button v-if="isManager && stage === 'trial_scheduled'" type="button" :class="link" @click="editingTrial = true">Changer la date</button>
     </template>

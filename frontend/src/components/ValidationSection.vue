@@ -103,53 +103,53 @@ const rows = computed(() => {
   ].filter((x) => x.value)
 })
 
-const field = 'w-full rounded-md border bg-background px-4 py-3 text-base text-foreground'
+const field = 'w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20'
 </script>
 
 <template>
   <section
     v-if="candidate.stage === 'hr_to_validate' || candidate.validated_at"
-    class="flex flex-col gap-4 rounded-md border bg-card p-5"
+    class="flex flex-col gap-4 rounded-md border bg-card p-5 text-sm"
   >
-    <h2 class="text-lg">Validation RH</h2>
+    <h2 class="text-base">Validation RH</h2>
 
     <template v-if="!candidate.validated_at">
       <form v-if="isHr" class="flex flex-col gap-4" @submit.prevent="submit">
-        <p class="text-foreground/60">Relisez le rapport ci-dessus, complétez les informations de paie, puis validez.</p>
+        <p class="text-muted-foreground">Relisez le rapport ci-dessus, complétez les informations de paie, puis validez.</p>
         <label v-for="f in fields" :key="f.key" class="flex flex-col gap-2">
-          <span>{{ f.label }}<span v-if="f.optional" class="text-foreground/60"> (facultatif)</span></span>
+          <span>{{ f.label }}<span v-if="f.optional" class="text-muted-foreground"> (facultatif)</span></span>
           <input v-model="form[f.key]" :type="f.type ?? 'text'" :class="field" autocomplete="off" />
         </label>
         <p v-if="error" class="text-destructive" role="alert">{{ error }}</p>
-        <Button type="submit" class="h-12 text-base" :disabled="busy">
+        <Button type="submit" class="h-10 px-4" :disabled="busy">
           <LoaderCircle v-if="busy" class="animate-spin" aria-hidden="true" />
           <BadgeCheck v-else aria-hidden="true" />
           Valider le dossier
         </Button>
       </form>
-      <p v-else class="text-foreground/60">En attente de la validation des RH.</p>
+      <p v-else class="text-muted-foreground">En attente de la validation des RH.</p>
     </template>
 
     <template v-else>
       <p>Dossier validé.</p>
       <template v-if="isHr">
-        <h3 class="text-lg">Fiche salarié pour Payfit</h3>
-        <p class="text-sm text-foreground/60">
+        <h3 class="text-base">Fiche salarié pour Payfit</h3>
+        <p class="text-sm text-muted-foreground">
           Envoi simulé. Contrat, date de fin et heures se complètent ensuite dans Payfit.
         </p>
         <dl class="space-y-3">
           <div v-for="r in rows" :key="r.title">
-            <dt class="font-heading font-extrabold text-primary">{{ r.title }}</dt>
+            <dt class="text-sm font-semibold">{{ r.title }}</dt>
             <dd class="break-words">{{ r.value }}</dd>
           </div>
         </dl>
         <details v-if="record">
-          <summary class="cursor-pointer text-foreground/60">Voir les données envoyées</summary>
+          <summary class="cursor-pointer text-muted-foreground">Voir les données envoyées</summary>
           <pre class="mt-2 overflow-x-auto rounded-sm bg-muted p-4 text-xs">{{ JSON.stringify(record, null, 2) }}</pre>
         </details>
         <template v-if="error">
           <p class="text-destructive" role="alert">{{ error }}</p>
-          <Button class="h-11 text-base" @click="loadRecord">Réessayer</Button>
+          <Button class="h-10 px-4" @click="loadRecord">Réessayer</Button>
         </template>
       </template>
     </template>

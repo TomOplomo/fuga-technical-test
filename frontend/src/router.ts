@@ -17,6 +17,7 @@ export const router = createRouter({
         { path: 'candidates/new', component: () => import('@/views/CandidateFormView.vue'), meta: { hrOnly: true } },
         { path: 'candidates/:id', component: () => import('@/views/CandidateView.vue') },
         { path: 'candidates/:id/edit', component: () => import('@/views/CandidateFormView.vue'), meta: { hrOnly: true } },
+        { path: 'planning', component: () => import('@/views/PlanningView.vue') },
         { path: 'notifications', component: () => import('@/views/NotificationsView.vue') },
         { path: 'profile', component: () => import('@/views/ProfileView.vue') },
       ],

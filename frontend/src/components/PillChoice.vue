@@ -6,12 +6,12 @@ const model = defineModel<T>({ required: true })
 
 <template>
   <fieldset class="flex flex-col">
-    <legend class="mb-2 font-heading text-lg font-extrabold text-primary">{{ legend }}</legend>
-    <div class="grid auto-cols-fr grid-flow-col rounded-md border border-primary p-1">
+    <legend class="mb-1.5 text-sm font-medium">{{ legend }}</legend>
+    <div class="grid auto-cols-fr grid-flow-col rounded-md border border-input bg-card p-1">
       <label
         v-for="o in options"
         :key="o.value"
-        class="flex h-10 cursor-pointer items-center justify-center rounded-sm text-base text-foreground/60 has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-3 has-focus-visible:outline-ring"
+        class="flex h-8 cursor-pointer items-center justify-center rounded-sm text-sm text-muted-foreground has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-3 has-focus-visible:outline-ring"
       >
         <input v-model="model" type="radio" :name="name" :value="o.value" class="sr-only" />
         {{ o.label }}

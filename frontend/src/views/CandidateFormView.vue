@@ -96,16 +96,16 @@ async function submit() {
   }
 }
 
-const field = 'h-12 w-full rounded-md border bg-card px-4 text-base text-foreground placeholder:text-foreground/40'
-const label = 'mb-2 block font-heading text-lg font-extrabold text-primary'
+const field = 'h-10 w-full rounded-md border border-input bg-card px-3 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20'
+const label = 'mb-1.5 block text-sm font-medium'
 </script>
 
 <template>
   <div class="mx-auto flex w-full max-w-xl flex-col gap-6">
-    <BackButton :to="id ? `/candidates/${id}` : '/candidates'" />
-    <h1 class="text-3xl md:text-4xl">{{ editing ? 'Modifier la fiche' : 'Nouveau candidat' }}</h1>
+    <BackButton :to="id ? `/candidates/${id}` : '/candidates'" :label="id ? 'Fiche du candidat' : 'Candidats'" />
+    <h1 class="text-2xl md:text-3xl">{{ editing ? 'Modifier la fiche' : 'Nouveau candidat' }}</h1>
 
-    <p v-if="loading" class="flex items-center gap-2 text-foreground/60">
+    <p v-if="loading" class="flex items-center gap-2 text-muted-foreground">
       <LoaderCircle class="size-5 animate-spin" aria-hidden="true" /> Chargement de la fiche…
     </p>
 
@@ -148,7 +148,7 @@ const label = 'mb-2 block font-heading text-lg font-extrabold text-primary'
           </span>
           <span class="min-w-0">
             <span class="block truncate font-medium">{{ cvName || 'Ajouter le CV' }}</span>
-            <span class="text-sm text-foreground/60">
+            <span class="text-sm text-muted-foreground">
               {{ cvName ? 'Touchez pour le remplacer' : 'PDF, 5 Mo maximum' }}
             </span>
           </span>
@@ -158,7 +158,7 @@ const label = 'mb-2 block font-heading text-lg font-extrabold text-primary'
 
       <p v-if="error" class="text-destructive" role="alert">{{ error }}</p>
 
-      <Button type="submit" class="h-12 text-base" :disabled="saving">
+      <Button type="submit" class="h-10 px-4" :disabled="saving">
         <LoaderCircle v-if="saving" class="animate-spin" aria-hidden="true" />
         {{ editing ? 'Enregistrer les modifications' : 'Créer la fiche' }}
       </Button>

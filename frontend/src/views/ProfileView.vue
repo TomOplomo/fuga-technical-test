@@ -23,15 +23,15 @@ function leave() {
 
 <template>
   <div class="flex flex-col gap-8">
-    <h1 class="text-3xl md:text-4xl">Profil</h1>
+    <h1 class="text-2xl md:text-3xl">Profil</h1>
     <section class="flex flex-col gap-2 rounded-md border bg-card p-5">
-      <p class="font-heading text-2xl font-extrabold text-primary">{{ user?.name }}</p>
-      <span class="w-fit rounded-xs bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+      <p class="text-lg font-semibold">{{ user?.name }}</p>
+      <span class="w-fit rounded-xs bg-info px-2 py-0.5 text-xs font-medium text-info-foreground">
         {{ user?.role === 'hr' ? 'RH' : 'Manager / Chef' }}
       </span>
     </section>
     <PillChoice v-model="mode" legend="Apparence" name="theme" :options="modes" />
-    <Button class="h-12 text-base" @click="leave">
+    <Button class="h-10 px-4" @click="leave">
       <LogOut aria-hidden="true" /> Changer de profil
     </Button>
   </div>

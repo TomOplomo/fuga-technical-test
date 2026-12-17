@@ -83,15 +83,15 @@ const summary = computed(() => {
   ].filter((r) => r.value)
 })
 
-const field = 'w-full rounded-md border bg-background px-4 py-3 text-base text-foreground'
+const field = 'w-full rounded-md border border-input bg-card px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/20'
 </script>
 
 <template>
   <section
     v-if="candidate.stage === 'trial_scheduled' || candidate.debrief"
-    class="flex flex-col gap-4 rounded-md border bg-card p-5"
+    class="flex flex-col gap-4 rounded-md border bg-card p-5 text-sm"
   >
-    <h2 class="text-lg">Débrief</h2>
+    <h2 class="text-base">Débrief</h2>
 
     <form v-if="open && isManager" class="flex flex-col gap-4" novalidate @submit.prevent="submit">
       <PillChoice
@@ -119,13 +119,13 @@ const field = 'w-full rounded-md border bg-background px-4 py-3 text-base text-f
         </label>
       </template>
       <p v-if="error" class="text-destructive" role="alert">{{ error }}</p>
-      <Button type="submit" class="h-12 text-base" :disabled="busy">
+      <Button type="submit" class="h-10 px-4" :disabled="busy">
         <LoaderCircle v-if="busy" class="animate-spin" aria-hidden="true" />
         Envoyer le débrief
       </Button>
       <button
         type="button"
-        class="w-fit cursor-pointer text-base text-foreground/60 underline underline-offset-4 hover:text-primary"
+        class="w-fit cursor-pointer text-base text-muted-foreground underline underline-offset-4 hover:text-primary"
         :disabled="busy"
         @click="open = false"
       >
@@ -136,23 +136,23 @@ const field = 'w-full rounded-md border bg-background px-4 py-3 text-base text-f
     <template v-else-if="candidate.debrief">
       <dl class="space-y-3">
         <div v-for="r in summary" :key="r.title">
-          <dt class="font-heading font-extrabold text-primary">{{ r.title }}</dt>
+          <dt class="text-sm font-semibold">{{ r.title }}</dt>
           <dd class="whitespace-pre-line">{{ r.value }}</dd>
         </div>
       </dl>
       <button
         v-if="isManager && !candidate.validated_at"
         type="button"
-        class="w-fit cursor-pointer text-base text-foreground/60 underline underline-offset-4 hover:text-primary"
+        class="w-fit cursor-pointer text-base text-muted-foreground underline underline-offset-4 hover:text-primary"
         @click="edit"
       >
         Modifier le débrief
       </button>
     </template>
 
-    <Button v-else-if="isManager" class="h-12 text-base" @click="edit">
+    <Button v-else-if="isManager" class="h-10 px-4" @click="edit">
       <ClipboardCheck aria-hidden="true" /> Faire le débrief
     </Button>
-    <p v-else class="text-foreground/60">En attente du débrief de l'équipe terrain, après l'essai.</p>
+    <p v-else class="text-muted-foreground">En attente du débrief de l'équipe terrain, après l'essai.</p>
   </section>
 </template>

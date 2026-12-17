@@ -1,4 +1,6 @@
-@import "@fontsource/bricolage-grotesque/400.css";
+@import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
+@import "@fontsource/inter/600.css";
 @import "@fontsource/bricolage-grotesque/500.css";
 @import "@fontsource/bricolage-grotesque/800.css";
 @import "tailwindcss";
@@ -9,7 +11,8 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
-  --font-sans: 'Bricolage Grotesque', system-ui, sans-serif;
+  /* Inter for the interface (tables, forms), Bricolage for titles and the FUGA mark. */
+  --font-sans: 'Inter', system-ui, sans-serif;
   --font-heading: 'Bricolage Grotesque', system-ui, sans-serif;
   --color-ring: var(--ring);
   --color-input: var(--input);
@@ -27,69 +30,106 @@
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
+  /* Stage and status tones: a pale fill with the dark text of the same hue. */
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-neutral: var(--neutral);
+  --color-neutral-foreground: var(--neutral-foreground);
   --color-brick: #892C15;
   --color-rose: #F7A6A7;
   --color-olive: #89916B;
   --color-night: #134C81;
   --color-deep: #002463;
-  /* Radius scale: xs tags, sm boxes nested in a surface, md surfaces and controls. */
+  /* Radius scale: xs tags, sm boxes nested in a surface, md surfaces and controls, xl the floating tab bar. */
   --radius-xs: 0.25rem;
-  --radius-sm: 0.5rem;
-  --radius-md: 0.75rem;
-  --radius-lg: 1rem;
-  --radius-xl: 1.5rem;
-  --radius-2xl: 1.75rem;
-  --radius-3xl: 2rem;
-  --radius-4xl: 2.5rem;
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
 }
 
 :root {
+  /* Internal SaaS look: grey canvas, white surfaces, hairline borders, FUGA blue for actions only. */
+  --background: #F5F6F8;
+  --foreground: #1D2939;
+  --card: #FFFFFF;
+  --card-foreground: #1D2939;
+  --primary: #3874BC;
+  --primary-foreground: #FFFFFF;
+  --secondary: #F2F4F7;
+  --secondary-foreground: #1D2939;
+  --muted: #F2F4F7;
+  --muted-foreground: #667085;
+  --accent: #EEF4FB;
+  --accent-foreground: #134C81;
+  --destructive: #B42318;
+  --border: #E4E7EC;
+  --input: #D0D5DD;
+  --ring: #3874BC;
+  --info: #EEF4FB;
+  --info-foreground: #134C81;
+  --success: #ECFDF3;
+  --success-foreground: #067647;
+  --warning: #FFFAEB;
+  --warning-foreground: #B54708;
+  --neutral: #F2F4F7;
+  --neutral-foreground: #475467;
+}
+
+/* Night version: neutral greys, the same blue lightened so it reads on grey. */
+.dark {
+  color-scheme: dark;
+  --background: #0F1115;
+  --foreground: #E6E8EB;
+  --card: #171A1F;
+  --card-foreground: #E6E8EB;
+  --primary: #7FAEE6;
+  --primary-foreground: #0F1115;
+  --secondary: #22262D;
+  --secondary-foreground: #E6E8EB;
+  --muted: #22262D;
+  --muted-foreground: #98A2B3;
+  --accent: #1B2A3D;
+  --accent-foreground: #B7D2F2;
+  --destructive: #F97066;
+  --border: #2A2F37;
+  --input: #3A404A;
+  --ring: #7FAEE6;
+  --info: #1B2A3D;
+  --info-foreground: #B7D2F2;
+  --success: #0F2A1E;
+  --success-foreground: #75E0A7;
+  --warning: #2E2110;
+  --warning-foreground: #FEC84B;
+  --neutral: #22262D;
+  --neutral-foreground: #C0C6D0;
+}
+
+/* Login screen: keeps the FUGA brand colours (cream and blue), like fugafamily.com. */
+.login-brand {
   --background: #F8F4E8;
   --foreground: #134C81;
   --card: #FFFCF3;
-  --card-foreground: #134C81;
   --primary: #3874BC;
   --primary-foreground: #F8F4E8;
-  --secondary: #F8F4E8;
-  --secondary-foreground: #134C81;
   --muted: #EFE9D6;
-  --muted-foreground: #134C81;
-  --accent: #EFE9D6;
-  --accent-foreground: #002463;
-  --destructive: #892C15;
+  --muted-foreground: #4A6E93;
   --border: #3874BC;
-  --input: #3874BC;
+  --input: rgb(56 116 188 / 0.45);
   --ring: #002463;
-}
-
-/* Night version: near-neutral greys (a hint of blue) with cream text and cream accents. */
-.dark {
-  color-scheme: dark;
-  --background: #1B1D21;
-  --foreground: #F8F4E8;
-  --card: #25282D;
-  --card-foreground: #F8F4E8;
-  --primary: #F8F4E8;
-  --primary-foreground: #1B1D21;
-  --secondary: #25282D;
-  --secondary-foreground: #F8F4E8;
-  --muted: #2F3238;
-  --muted-foreground: #B9B5AA;
-  --accent: #2F3238;
-  --accent-foreground: #F8F4E8;
-  --destructive: #F7A6A7;
-  --border: #3A3E45;
-  --input: #3A3E45;
-  --ring: #F8F4E8;
 }
 
 @layer base {
   * { @apply border-border outline-ring/50; }
-  /* iOS Safari paints the status-bar area with the html background: cream like the app (login swaps in its photo). */
+  /* iOS Safari paints the status-bar area with the html background: the app canvas (login swaps in its photo). */
   html { background: var(--background); }
   body {
     /* Transparent: iOS Safari tints the status bar from the body/html background,
-       so the html colour (set per page) must show through. Cream lives on #app. */
+       so the html colour (set per page) must show through. The canvas lives on #app. */
     @apply text-foreground font-sans;
     /* App-like: the page is exactly one screen and never scrolls or bounces;
        each view scrolls inside its own container. The top and bottom safe areas
@@ -108,7 +148,7 @@
   }
   html { overflow: hidden; overscroll-behavior: none; }
   #app { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--background); }
-  h1, h2, h3 { @apply font-heading font-bold text-primary; }
+  h1, h2, h3 { @apply font-heading font-bold text-foreground; }
   button:focus-visible, a:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
 }
 

@@ -1,9 +1,21 @@
 <script setup lang="ts">
-import { ChevronRight, Plus, Users } from '@lucide/vue'
-import { onMounted, ref } from 'vue'
+import { ChevronRight, Plus, Search, Users } from '@lucide/vue'
+import { computed, onMounted, ref } from 'vue'
+import Badge from '@/components/Badge.vue'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/composables/useAuth'
-import { type Candidate, contractLabel, errorMessage, listCandidates, positionLabel, stageLabels } from '@/composables/useCandidates'
+import {
+  type Candidate,
+  contractLabel,
+  contracts,
+  errorMessage,
+  listCandidates,
+  positionLabel,
+  positions,
+  stageGroups,
+  stageLabels,
+  stageTone,
+} from '@/composables/useCandidates'
 
 const { user } = useAuth()
 const candidates = ref<Candidate[]>([])
@@ -23,62 +35,160 @@ async function load() {
 }
 onMounted(load)
 
+// Filters, all in the browser: the list is short.
+const query = ref('')
+const step = ref('')
+const contract = ref('')
+const position = ref('')
+const filtered = computed(() => {
+  const q = query.value.trim().toLowerCase()
+  const stages = stageGroups.find((g) => g.label === step.value)?.stages
+  return candidates.value.filter(
+    (c) =>
+      (!q || `${c.first_name} ${c.last_name}`.toLowerCase().includes(q)) &&
+      (!stages || stages.includes(c.stage)) &&
+      (!contract.value || c.contract_type === contract.value) &&
+      (!position.value || c.position === position.value),
+  )
+})
+const filtering = computed(() => !!(query.value || step.value || contract.value || position.value))
+function clear() {
+  query.value = step.value = contract.value = position.value = ''
+}
+
+// Next date on the record: the interview or the trial still to come.
+function next(c: Candidate) {
+  const now = Date.now()
+  const at = (iso: string | null) => (iso && Date.parse(iso) > now ? iso : null)
+  const trial = at(c.trial_at)
+  const interview = at(c.interview_at)
+  const iso = trial ?? interview
+  if (!iso) return '—'
+  const d = new Date(iso).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
+  return `${trial ? 'Essai' : 'Entretien'} · ${d}`
+}
+const initials = (c: Candidate) => `${c.first_name[0] ?? ''}${c.last_name[0] ?? ''}`.toUpperCase()
+
+const select = 'h-9 rounded-md border border-input bg-card px-2.5 text-sm text-foreground'
 </script>
 
 <template>
-  <div class="flex flex-1 flex-col gap-6">
-    <div class="flex items-center justify-between gap-4">
-      <h1 class="text-3xl md:text-4xl">Candidats</h1>
+  <div class="flex flex-1 flex-col gap-5">
+    <header class="flex items-end justify-between gap-4">
+      <div>
+        <h1 class="text-2xl md:text-3xl">Candidats</h1>
+        <p class="mt-1 text-sm text-muted-foreground">Toutes les fiches, de l'entretien à l'embauche.</p>
+      </div>
       <!-- Icon only on mobile, so it stays on the title's line -->
-      <Button v-if="user?.role === 'hr'" as-child class="size-11 px-0 text-base md:w-auto md:px-5">
+      <Button v-if="user?.role === 'hr'" as-child class="size-9 px-0 md:w-auto md:px-3">
         <RouterLink to="/candidates/new" aria-label="Nouveau candidat">
-          <Plus class="size-6 md:size-4" aria-hidden="true" />
+          <Plus aria-hidden="true" />
           <span class="hidden md:inline">Nouveau candidat</span>
         </RouterLink>
       </Button>
+    </header>
+
+    <!-- Filters -->
+    <div v-if="!loading && !error && candidates.length" class="flex flex-wrap items-center gap-2">
+      <label class="relative w-full md:w-64">
+        <span class="sr-only">Rechercher un candidat</span>
+        <Search class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+        <input v-model="query" type="search" placeholder="Rechercher un nom" :class="[select, 'w-full pl-8']" />
+      </label>
+      <select v-model="step" aria-label="Filtrer par étape" :class="select">
+        <option value="">Toutes les étapes</option>
+        <option v-for="g in stageGroups" :key="g.label" :value="g.label">{{ g.label }}</option>
+      </select>
+      <select v-model="contract" aria-label="Filtrer par contrat" :class="select">
+        <option value="">Tous les contrats</option>
+        <option v-for="c in contracts" :key="c.value" :value="c.value">{{ c.label }}</option>
+      </select>
+      <select v-model="position" aria-label="Filtrer par poste" :class="select">
+        <option value="">Tous les postes</option>
+        <option v-for="p in positions" :key="p.value" :value="p.value">{{ p.label }}</option>
+      </select>
+      <button v-if="filtering" type="button" class="h-9 cursor-pointer px-2 text-sm font-medium text-primary hover:underline" @click="clear">
+        Effacer les filtres
+      </button>
+      <p class="ml-auto text-sm text-muted-foreground" aria-live="polite">
+        {{ filtered.length }} candidat{{ filtered.length > 1 ? 's' : '' }}
+      </p>
     </div>
 
-    <!-- Skeleton of the empty state: grey shapes where the icon and text will be -->
-    <section v-if="loading" class="grid flex-1 place-items-center rounded-md border border-dashed p-8" role="status">
+    <!-- Skeleton rows while loading -->
+    <div v-if="loading" class="overflow-hidden rounded-md border bg-card" role="status">
       <span class="sr-only">Chargement des candidats…</span>
-      <div class="flex w-full max-w-xs animate-pulse flex-col items-center gap-4 motion-reduce:animate-none" aria-hidden="true">
-        <div class="size-10 rounded-sm bg-foreground/10" />
-        <div class="h-6 w-4/5 rounded-sm bg-foreground/10" />
-        <div class="h-4 w-full rounded-sm bg-foreground/10" />
-        <div class="h-4 w-3/5 rounded-sm bg-foreground/10" />
+      <div v-for="i in 5" :key="i" class="flex animate-pulse items-center gap-3 border-b px-4 py-3 last:border-b-0 motion-reduce:animate-none" aria-hidden="true">
+        <div class="size-8 rounded-full bg-muted" />
+        <div class="h-3 w-40 rounded-xs bg-muted" />
+        <div class="ml-auto h-3 w-20 rounded-xs bg-muted" />
       </div>
-    </section>
-
-    <div v-else-if="error" class="space-y-4 rounded-md border p-6" role="alert">
-      <p>{{ error }}</p>
-      <Button class="h-11 px-5 text-base" @click="load">Réessayer</Button>
     </div>
 
-    <section
-      v-else-if="!candidates.length"
-      class="grid flex-1 place-items-center rounded-md border border-dashed p-8 text-center"
-    >
-      <div class="space-y-3">
-        <Users class="mx-auto size-10 text-primary" aria-hidden="true" />
-        <h2 class="text-2xl">Aucun candidat pour l'instant</h2>
-        <p v-if="user?.role === 'hr'">Créez la première fiche avec le bouton +.</p>
-        <p v-else>Les fiches créées par les RH apparaîtront ici.</p>
+    <div v-else-if="error" class="space-y-3 rounded-md border bg-card p-4" role="alert">
+      <p>{{ error }}</p>
+      <Button variant="outline" class="h-9" @click="load">Réessayer</Button>
+    </div>
+
+    <section v-else-if="!candidates.length" class="grid flex-1 place-items-center rounded-md border border-dashed bg-card p-8 text-center">
+      <div class="space-y-2">
+        <Users class="mx-auto size-8 text-muted-foreground" aria-hidden="true" />
+        <h2 class="text-lg">Aucun candidat pour l'instant</h2>
+        <p v-if="user?.role === 'hr'" class="text-sm text-muted-foreground">Créez la première fiche avec « Nouveau candidat ».</p>
+        <p v-else class="text-sm text-muted-foreground">Les fiches créées par les RH apparaîtront ici.</p>
       </div>
     </section>
 
-    <ul v-else class="divide-y overflow-hidden rounded-md border bg-card">
-      <li v-for="c in candidates" :key="c.id">
-        <RouterLink :to="`/candidates/${c.id}`" class="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-muted">
-          <div class="min-w-0 flex-1">
-            <p class="truncate font-semibold">{{ c.first_name }} {{ c.last_name }}</p>
-            <p class="text-sm text-foreground/60">
-              {{ positionLabel(c.position) }} · {{ contractLabel(c.contract_type) }}
-            </p>
-            <p class="text-sm font-medium text-primary">{{ stageLabels[c.stage] }}</p>
-          </div>
-          <ChevronRight class="size-5 shrink-0 text-primary" aria-hidden="true" />
-        </RouterLink>
-      </li>
-    </ul>
+    <template v-else>
+      <p v-if="!filtered.length" class="rounded-md border border-dashed bg-card px-4 py-10 text-center text-sm text-muted-foreground">
+        Aucun candidat ne correspond à ces filtres.
+      </p>
+
+      <!-- Desktop: table -->
+      <div v-else class="hidden overflow-hidden rounded-md border bg-card md:block">
+        <table class="w-full text-sm">
+          <thead class="bg-muted/60">
+            <tr class="text-left text-xs text-muted-foreground">
+              <th class="px-4 py-2.5 font-medium">Candidat</th>
+              <th class="px-4 py-2.5 font-medium">Poste</th>
+              <th class="px-4 py-2.5 font-medium">Contrat</th>
+              <th class="px-4 py-2.5 font-medium">Étape</th>
+              <th class="px-4 py-2.5 font-medium">Prochaine échéance</th>
+              <th class="w-10" />
+            </tr>
+          </thead>
+          <tbody class="divide-y border-t">
+            <tr v-for="c in filtered" :key="c.id" class="cursor-pointer hover:bg-muted" @click="$router.push(`/candidates/${c.id}`)">
+              <td class="px-4 py-2.5">
+                <RouterLink :to="`/candidates/${c.id}`" class="flex items-center gap-3" @click.stop>
+                  <span class="grid size-8 shrink-0 place-items-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">{{ initials(c) }}</span>
+                  <span class="font-medium">{{ c.first_name }} {{ c.last_name }}</span>
+                </RouterLink>
+              </td>
+              <td class="px-4 py-2.5 text-muted-foreground">{{ positionLabel(c.position) }}</td>
+              <td class="px-4 py-2.5 text-muted-foreground">{{ contractLabel(c.contract_type) }}</td>
+              <td class="px-4 py-2.5"><Badge :tone="stageTone[c.stage]">{{ stageLabels[c.stage] }}</Badge></td>
+              <td class="px-4 py-2.5 text-muted-foreground tabular-nums">{{ next(c) }}</td>
+              <td class="pr-3"><ChevronRight class="size-4 text-muted-foreground" aria-hidden="true" /></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Mobile: rows -->
+      <ul v-if="filtered.length" class="divide-y overflow-hidden rounded-md border bg-card md:hidden">
+        <li v-for="c in filtered" :key="c.id">
+          <RouterLink :to="`/candidates/${c.id}`" class="flex items-center gap-3 px-4 py-3 hover:bg-muted">
+            <span class="grid size-9 shrink-0 place-items-center rounded-full bg-accent text-xs font-semibold text-accent-foreground">{{ initials(c) }}</span>
+            <span class="min-w-0 flex-1">
+              <span class="block truncate text-sm font-medium">{{ c.first_name }} {{ c.last_name }}</span>
+              <span class="block truncate text-xs text-muted-foreground">{{ positionLabel(c.position) }} · {{ contractLabel(c.contract_type) }}</span>
+              <Badge class="mt-1" :tone="stageTone[c.stage]">{{ stageLabels[c.stage] }}</Badge>
+            </span>
+            <ChevronRight class="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+          </RouterLink>
+        </li>
+      </ul>
+    </template>
   </div>
 </template>

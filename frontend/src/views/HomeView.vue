@@ -1,142 +1,214 @@
 <script setup lang="ts">
-import { Bell, ChevronRight, Users } from '@lucide/vue'
+import { ChevronRight, Plus, Users } from '@lucide/vue'
 import { computed } from 'vue'
+import Badge from '@/components/Badge.vue'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/composables/useAuth'
-import { contractLabel, positionLabel, type Stage, stageLabels } from '@/composables/useCandidates'
+import { contractLabel, positionLabel, stageGroups, stageLabels, stageTone } from '@/composables/useCandidates'
 import { useReminders } from '@/composables/useReminders'
+import { hour, sameDay, startOfWeek, trialsOn, weekDays } from '@/composables/useWeek'
 
 const { user } = useAuth()
 // Same list as the reminders: one request for the whole page.
-const { candidates, reminders, loaded, error, refresh } = useReminders()
+const { candidates, loaded, error, refresh } = useReminders()
 
-const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+const now = new Date()
+const today = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+const WEEK_MS = 7 * 24 * 3_600_000
+
+const open = computed(() => candidates.value.filter((c) => c.stage !== 'rejected' && c.stage !== 'validated'))
+const upcoming = computed(() =>
+  candidates.value.filter((c) => c.trial_at && !c.debriefed_at && Date.parse(c.trial_at) > now.getTime()),
+)
+const hired = computed(() => candidates.value.filter((c) => c.stage === 'validated'))
+
+const kpis = computed(() => {
+  const added = candidates.value.filter((c) => now.getTime() - Date.parse(c.created_at) < WEEK_MS).length
+  const todayTrials = upcoming.value.filter((c) => sameDay(new Date(c.trial_at!), now)).length
+  const toValidate = candidates.value.filter((c) => c.stage === 'hr_to_validate').length
+  const byContract = (['cdi', 'cdd', 'extra'] as const)
+    .map((t) => ({ t, n: hired.value.filter((c) => c.contract_type === t).length }))
+    .filter((x) => x.n)
+    .map((x) => `${x.n} ${contractLabel(x.t)}`)
+    .join(' · ')
+  return [
+    { label: 'Candidats en cours', value: open.value.length, note: added ? `+${added} cette semaine` : 'Aucun nouveau cette semaine', tone: added ? 'text-success-foreground' : '' },
+    { label: 'Essais à venir', value: upcoming.value.length, note: todayTrials ? `Dont ${todayTrials} aujourd'hui` : "Aucun aujourd'hui", tone: '' },
+    { label: 'À valider par les RH', value: toValidate, note: toValidate ? 'Dossiers à finaliser' : 'Rien en attente', tone: toValidate ? 'text-warning-foreground' : '' },
+    { label: 'Embauches validées', value: hired.value.length, note: byContract || 'Aucune pour l’instant', tone: '' },
+  ]
+})
 
 // The hiring process, step by step: how many candidates are at each one right now.
-const steps: { label: string; more?: string; stages: Stage[] }[] = [
-  { label: 'Entretien', stages: ['interview_to_schedule', 'interview_scheduled'] },
-  { label: 'Rapport', stages: ['report_to_validate'] },
-  { label: 'Essai', stages: ['trial_to_schedule', 'trial_scheduled'] },
-  { label: 'Validation', more: ' RH', stages: ['hr_to_validate'] },
-  { label: 'Validés', stages: ['validated'] },
-]
-const pipeline = computed(() =>
-  steps.map((s) => ({ ...s, count: candidates.value.filter((c) => s.stages.includes(c.stage)).length })),
+const funnel = computed(() => {
+  const rows = stageGroups
+    .filter((g) => g.label !== 'Non retenus')
+    .map((g) => ({ ...g, done: g.stages.includes('validated'), count: candidates.value.filter((c) => g.stages.includes(c.stage)).length }))
+  const max = Math.max(1, ...rows.map((r) => r.count))
+  return rows.map((r) => ({ ...r, width: `${(r.count / max) * 100}%` }))
+})
+
+const week = computed(() =>
+  weekDays(startOfWeek(now)).map((d) => ({
+    date: d,
+    isToday: sameDay(d, now),
+    day: d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', ''),
+    num: d.getDate(),
+    trials: trialsOn(d, candidates.value),
+  })),
 )
+const weekTrials = computed(() => week.value.flatMap((d) => d.trials.map((c) => ({ c, d }))))
 
 const recent = computed(() =>
-  [...candidates.value].sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at)).slice(0, 3),
+  [...candidates.value].sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at)).slice(0, 5),
 )
-// Latest sent first, then the next ones to come.
-const latest = computed(() =>
-  [...reminders.value.filter((r) => r.due).reverse(), ...reminders.value.filter((r) => !r.due)].slice(0, 3),
-)
-
 const ago = (iso: string) => {
   const min = Math.round((Date.now() - Date.parse(iso)) / 60_000)
-  if (min < 1) return "à l'instant"
-  if (min < 60) return `il y a ${min} min`
-  if (min < 24 * 60) return `il y a ${Math.round(min / 60)} h`
-  return `le ${new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`
+  if (min < 1) return "À l'instant"
+  if (min < 60) return `Il y a ${min} min`
+  if (min < 24 * 60) return `Il y a ${Math.round(min / 60)} h`
+  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
 }
-const at = (d: Date) => d.toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
-// Field use: square corners, thin rules, no decoration.
-const panel = 'overflow-hidden rounded-md border bg-card'
-const rowLink = 'flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted'
-const tag = 'shrink-0 rounded-xs px-2 py-0.5 text-xs font-medium'
-const title = 'font-heading text-base font-bold text-foreground'
+const card = 'rounded-md border bg-card'
+const cardHead = 'flex items-center justify-between gap-3 border-b px-4 py-3'
+const cardTitle = 'text-sm font-semibold'
+const link = 'inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline'
 </script>
 
 <template>
   <div class="flex flex-1 flex-col gap-6">
-    <header class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b pb-4">
-      <h1 class="text-2xl font-bold first-letter:uppercase md:text-3xl">{{ today }}</h1>
-      <p class="text-sm text-foreground/60">{{ user?.name }}</p>
+    <header class="flex flex-wrap items-end justify-between gap-4">
+      <div>
+        <h1 class="text-2xl md:text-3xl">Tableau de bord</h1>
+        <p class="mt-1 text-sm text-muted-foreground first-letter:uppercase">{{ today }}</p>
+      </div>
+      <Button v-if="user?.role === 'hr'" as-child class="h-9 px-3">
+        <RouterLink to="/candidates/new"><Plus aria-hidden="true" /> Nouveau candidat</RouterLink>
+      </Button>
     </header>
 
-    <p v-if="!loaded && !error" role="status">Chargement…</p>
-    <div v-else-if="!loaded" class="space-y-4 rounded-md border p-4" role="alert">
+    <p v-if="!loaded && !error" role="status" class="text-sm text-muted-foreground">Chargement…</p>
+    <div v-else-if="!loaded" :class="[card, 'space-y-3 p-4']" role="alert">
       <p>{{ error }}</p>
-      <Button class="h-11 rounded-md px-5 text-base" @click="refresh">Réessayer</Button>
+      <Button variant="outline" class="h-9" @click="refresh">Réessayer</Button>
     </div>
 
     <template v-else>
-      <section aria-labelledby="pipeline" class="space-y-2">
-        <h2 id="pipeline" :class="title">Candidats par étape</h2>
-        <ol :class="[panel, 'grid grid-cols-5 divide-x']">
-          <li v-for="s in pipeline" :key="s.label" class="flex flex-col-reverse gap-1 px-1 py-3 text-center md:flex-col md:px-4 md:text-left">
-            <!-- Mobile: number on top, label under it, so the five columns fit -->
-            <span class="text-[11px] leading-tight text-foreground/60 md:text-sm">
-              {{ s.label }}<span class="hidden md:inline">{{ s.more }}</span>
-            </span>
-            <span class="font-heading text-2xl font-bold tabular-nums md:text-3xl" :class="s.count ? 'text-primary' : 'text-foreground/30'">
-              {{ s.count }}
-            </span>
-          </li>
-        </ol>
+      <!-- Key figures -->
+      <section aria-label="Chiffres clés" class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div v-for="k in kpis" :key="k.label" :class="[card, 'p-4']">
+          <p class="text-xs font-medium text-muted-foreground">{{ k.label }}</p>
+          <p class="mt-1 font-heading text-3xl font-bold tabular-nums">{{ k.value }}</p>
+          <p class="mt-1 text-xs text-muted-foreground" :class="k.tone">{{ k.note }}</p>
+        </div>
       </section>
 
-      <div class="grid gap-6 lg:grid-cols-5">
-        <section class="flex flex-col gap-2 lg:col-span-3" aria-labelledby="recent">
-          <div class="flex items-center justify-between gap-4">
-            <h2 id="recent" :class="title">Derniers candidats modifiés</h2>
-            <Button v-if="candidates.length" as-child variant="outline" class="size-8 rounded-md px-0">
-              <RouterLink to="/candidates" aria-label="Voir tous les candidats">
-                <ChevronRight class="size-4" aria-hidden="true" />
-              </RouterLink>
-            </Button>
-          </div>
-          <ul v-if="recent.length" :class="[panel, 'flex flex-1 flex-col divide-y']">
-            <li v-for="c in recent" :key="c.id" class="flex flex-1 flex-col justify-center">
-              <RouterLink :to="`/candidates/${c.id}`" :class="rowLink">
-                <div class="min-w-0 flex-1">
-                  <p class="truncate font-semibold">{{ c.first_name }} {{ c.last_name }}</p>
-                  <p class="truncate text-sm text-foreground/60">
-                    {{ positionLabel(c.position) }} · {{ contractLabel(c.contract_type) }} · {{ ago(c.updated_at) }}
-                  </p>
-                </div>
-                <span :class="[tag, c.stage === 'rejected' ? 'bg-muted text-foreground/60' : 'bg-primary/10 text-primary']">
-                  {{ stageLabels[c.stage] }}
-                </span>
-                <ChevronRight class="size-4 shrink-0 text-foreground/40" aria-hidden="true" />
-              </RouterLink>
+      <div class="grid gap-3 lg:grid-cols-5">
+        <!-- Funnel: candidates at each step -->
+        <section :class="[card, 'lg:col-span-2']">
+          <div :class="cardHead"><h2 :class="cardTitle">Candidats par étape</h2></div>
+          <ul class="space-y-3 p-4">
+            <li v-for="s in funnel" :key="s.label" class="grid grid-cols-[6.5rem_1fr_1.5rem] items-center gap-3 text-sm">
+              <span class="text-muted-foreground">{{ s.label }}</span>
+              <span class="h-2 overflow-hidden rounded-full bg-muted">
+                <span
+                  class="block h-full rounded-full transition-[width] duration-500"
+                  :class="s.done ? 'bg-success-foreground' : 'bg-primary'"
+                  :style="{ width: s.width }"
+                />
+              </span>
+              <span class="text-right font-medium tabular-nums">{{ s.count }}</span>
             </li>
           </ul>
-          <div v-else class="flex flex-1 items-center gap-3 rounded-md border border-dashed p-4">
-            <Users class="size-5 shrink-0 text-foreground/40" aria-hidden="true" />
-            <p class="text-foreground/60">Aucun candidat pour l'instant.</p>
-          </div>
         </section>
 
-        <section class="flex flex-col gap-2 lg:col-span-2" aria-labelledby="notifs">
-          <div class="flex items-center justify-between gap-4">
-            <h2 id="notifs" :class="title">Rappels d'essai</h2>
-            <Button v-if="reminders.length" as-child variant="outline" class="size-8 rounded-md px-0">
-              <RouterLink to="/notifications" aria-label="Voir toutes les notifications">
-                <ChevronRight class="size-4" aria-hidden="true" />
-              </RouterLink>
-            </Button>
+        <!-- This week's trials, as in a staff schedule -->
+        <section :class="[card, 'flex flex-col lg:col-span-3']">
+          <div :class="cardHead">
+            <h2 :class="cardTitle">Essais de la semaine</h2>
+            <RouterLink to="/planning" :class="link">Planning <ChevronRight class="size-4" aria-hidden="true" /></RouterLink>
           </div>
-          <ul v-if="latest.length" :class="[panel, 'flex flex-1 flex-col divide-y']">
-            <li v-for="r in latest" :key="r.candidate.id" class="flex flex-1 flex-col justify-center">
-              <RouterLink :to="`/candidates/${r.candidate.id}`" :class="rowLink">
-                <div class="min-w-0 flex-1">
-                  <p class="truncate font-semibold">{{ r.candidate.first_name }} {{ r.candidate.last_name }}</p>
-                  <p class="truncate text-sm text-foreground/60">Essai {{ at(new Date(r.candidate.trial_at!)) }}</p>
-                </div>
-                <span :class="[tag, r.due ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground/60']">
-                  {{ r.due ? 'Envoyé' : 'Programmé' }}
-                </span>
+          <!-- Desktop: 7 days side by side -->
+          <div class="hidden flex-1 grid-cols-7 divide-x md:grid">
+            <div v-for="d in week" :key="d.num" class="min-h-32 p-2" :class="d.isToday && 'bg-accent/40'">
+              <p class="mb-2 text-center text-xs" :class="d.isToday ? 'font-semibold text-accent-foreground' : 'text-muted-foreground'">
+                <span class="capitalize">{{ d.day }}</span> {{ d.num }}
+              </p>
+              <RouterLink
+                v-for="c in d.trials"
+                :key="c.id"
+                :to="`/candidates/${c.id}`"
+                class="mb-1 block rounded-sm border-l-2 border-primary bg-info px-1.5 py-1 text-xs text-info-foreground hover:brightness-95"
+              >
+                <span class="block font-semibold tabular-nums">{{ hour(c.trial_at!) }}</span>
+                <span class="block truncate">{{ c.first_name }} {{ c.last_name[0] }}.</span>
+              </RouterLink>
+            </div>
+          </div>
+          <!-- Mobile: the week's trials as a list -->
+          <ul class="divide-y md:hidden">
+            <li v-for="{ c, d } in weekTrials" :key="c.id">
+              <RouterLink :to="`/candidates/${c.id}`" class="flex items-center gap-3 px-4 py-3 hover:bg-muted">
+                <span class="w-14 shrink-0 text-xs text-muted-foreground"><span class="capitalize">{{ d.day }}</span> {{ d.num }}</span>
+                <span class="w-12 shrink-0 text-sm font-semibold tabular-nums">{{ hour(c.trial_at!) }}</span>
+                <span class="min-w-0 flex-1 truncate text-sm">{{ c.first_name }} {{ c.last_name }}</span>
+                <span class="text-xs text-muted-foreground">{{ positionLabel(c.position) }}</span>
               </RouterLink>
             </li>
+            <li v-if="!weekTrials.length" class="px-4 py-6 text-center text-sm text-muted-foreground">Aucun essai cette semaine.</li>
           </ul>
-          <div v-else class="flex flex-1 items-center gap-3 rounded-md border border-dashed p-4">
-            <Bell class="size-5 shrink-0 text-foreground/40" aria-hidden="true" />
-            <p class="text-foreground/60">Aucun essai prévu.</p>
-          </div>
         </section>
       </div>
+
+      <!-- Latest activity -->
+      <section :class="card">
+        <div :class="cardHead">
+          <h2 :class="cardTitle">Derniers candidats modifiés</h2>
+          <RouterLink to="/candidates" :class="link">Tous les candidats <ChevronRight class="size-4" aria-hidden="true" /></RouterLink>
+        </div>
+        <div v-if="!recent.length" class="flex flex-col items-center gap-2 px-4 py-10 text-center text-sm text-muted-foreground">
+          <Users class="size-6" aria-hidden="true" />
+          Aucun candidat pour l'instant.
+        </div>
+        <!-- Desktop: table -->
+        <table v-if="recent.length" class="hidden w-full text-sm md:table">
+          <thead>
+            <tr class="text-left text-xs text-muted-foreground">
+              <th class="px-4 py-2 font-medium">Candidat</th>
+              <th class="px-4 py-2 font-medium">Poste</th>
+              <th class="px-4 py-2 font-medium">Contrat</th>
+              <th class="px-4 py-2 font-medium">Étape</th>
+              <th class="px-4 py-2 text-right font-medium">Mis à jour</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y border-t">
+            <tr v-for="c in recent" :key="c.id" class="cursor-pointer hover:bg-muted" @click="$router.push(`/candidates/${c.id}`)">
+              <td class="px-4 py-2.5 font-medium">
+                <RouterLink :to="`/candidates/${c.id}`" @click.stop>{{ c.first_name }} {{ c.last_name }}</RouterLink>
+              </td>
+              <td class="px-4 py-2.5 text-muted-foreground">{{ positionLabel(c.position) }}</td>
+              <td class="px-4 py-2.5 text-muted-foreground">{{ contractLabel(c.contract_type) }}</td>
+              <td class="px-4 py-2.5"><Badge :tone="stageTone[c.stage]">{{ stageLabels[c.stage] }}</Badge></td>
+              <td class="px-4 py-2.5 text-right text-muted-foreground">{{ ago(c.updated_at) }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <!-- Mobile: rows -->
+        <ul class="divide-y md:hidden">
+          <li v-for="c in recent" :key="c.id">
+            <RouterLink :to="`/candidates/${c.id}`" class="flex items-center gap-3 px-4 py-3 hover:bg-muted">
+              <span class="min-w-0 flex-1">
+                <span class="block truncate text-sm font-medium">{{ c.first_name }} {{ c.last_name }}</span>
+                <span class="block truncate text-xs text-muted-foreground">
+                  {{ positionLabel(c.position) }} · {{ contractLabel(c.contract_type) }} · {{ ago(c.updated_at) }}
+                </span>
+              </span>
+              <Badge :tone="stageTone[c.stage]">{{ stageLabels[c.stage] }}</Badge>
+            </RouterLink>
+          </li>
+        </ul>
+      </section>
     </template>
   </div>
 </template>

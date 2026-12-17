@@ -63,7 +63,7 @@ if (window.matchMedia('(min-width: 768px)').matches) {
 </script>
 
 <template>
-  <div class="flex min-h-0 flex-1 flex-col">
+  <div class="login-brand flex min-h-0 flex-1 flex-col bg-background text-foreground">
     <!-- Photo: top of the screen on mobile (the sheet rises over it), top two thirds on desktop -->
     <section class="relative flex min-h-0 flex-1 flex-col overflow-hidden">
       <picture>
@@ -114,13 +114,13 @@ if (window.matchMedia('(min-width: 768px)').matches) {
 
           <!-- Shared demo password, given with the link -->
           <div>
-            <label for="demo-password" class="block font-heading text-lg font-bold text-primary">Mot de passe de démo</label>
+            <label for="demo-password" class="block text-sm font-medium">Mot de passe de démo</label>
             <input
               id="demo-password"
               v-model="password"
               type="password"
               autocomplete="current-password"
-              class="mt-2 h-11 w-full rounded-md border border-primary/40 bg-card px-3 text-base text-foreground outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
+              class="mt-1.5 h-10 w-full rounded-md border border-primary/40 bg-card px-3 text-base text-foreground outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
             />
           </div>
 

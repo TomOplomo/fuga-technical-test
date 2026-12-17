@@ -19,17 +19,17 @@ const when = (d: Date) =>
       <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span
           class="rounded-xs px-2 py-0.5 text-xs font-medium"
-          :class="reminder.due ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground/60'"
+          :class="reminder.due ? 'bg-success text-success-foreground' : 'bg-neutral text-neutral-foreground'"
         >
           {{ reminder.due ? 'Envoyé' : 'Programmé' }}
         </span>
-        <span class="text-sm text-foreground/60">
+        <span class="text-sm text-muted-foreground">
           {{ reminder.due ? 'Parti' : 'Partira' }} {{ when(reminder.sendAt) }}
         </span>
       </div>
       <!-- The Slack message as it would be posted, quoted with a thin rule -->
       <p class="whitespace-pre-line border-l-2 border-primary/40 pl-3">{{ reminder.message }}</p>
     </div>
-    <ChevronRight class="mt-1 size-4 shrink-0 text-foreground/40" aria-hidden="true" />
+    <ChevronRight class="mt-1 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
   </RouterLink>
 </template>

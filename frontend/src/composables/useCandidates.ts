@@ -23,6 +23,29 @@ export const stageLabels: Record<Stage, string> = {
   validated: 'Dossier validé',
 }
 
+// Badge tone of each stage: amber when someone must act, green when hired, grey when closed.
+export type Tone = 'info' | 'warning' | 'success' | 'neutral'
+export const stageTone: Record<Stage, Tone> = {
+  interview_to_schedule: 'info',
+  interview_scheduled: 'info',
+  report_to_validate: 'warning',
+  trial_to_schedule: 'info',
+  trial_scheduled: 'info',
+  hr_to_validate: 'warning',
+  rejected: 'neutral',
+  validated: 'success',
+}
+
+/** The hiring process grouped by step, in order (dashboard funnel, list filter). */
+export const stageGroups: { label: string; stages: Stage[] }[] = [
+  { label: 'Entretien', stages: ['interview_to_schedule', 'interview_scheduled'] },
+  { label: 'Rapport IA', stages: ['report_to_validate'] },
+  { label: 'Essai', stages: ['trial_to_schedule', 'trial_scheduled'] },
+  { label: 'Validation RH', stages: ['hr_to_validate'] },
+  { label: 'Validés', stages: ['validated'] },
+  { label: 'Non retenus', stages: ['rejected'] },
+]
+
 export interface Report {
   strengths: string
   concerns: string
