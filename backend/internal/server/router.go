@@ -67,6 +67,8 @@ func NewRouter(d Dependencies) (*gin.Engine, error) {
 	healthHandler := handler.NewHealthHandler(d.DB)
 
 	r.GET("/health", limitBody(maxBodyBytes), healthHandler.Health)
+	// Uptime monitors (UptimeRobot) probe with HEAD; Gin does not map HEAD to GET.
+	r.HEAD("/health", limitBody(maxBodyBytes), healthHandler.Health)
 
 	api := r.Group("/api/v1", limitBody(maxBodyBytes))
 	api.POST("/auth/login", authHandler.Login)
