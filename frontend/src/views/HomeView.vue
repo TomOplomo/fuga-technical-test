@@ -71,7 +71,8 @@ const ago = (iso: string) => {
 const card = 'rounded-md border bg-card'
 const cardHead = 'flex items-center justify-between gap-3 border-b px-4 py-3'
 const cardTitle = 'text-sm font-semibold'
-const link = 'inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline'
+// Mobile: the chevron alone (with a tap area around it); desktop: label and chevron.
+const link = '-my-1.5 -mr-2 inline-flex size-8 items-center justify-center text-sm font-medium text-primary md:mr-0 md:size-auto md:gap-1 md:hover:underline'
 </script>
 
 <template>
@@ -122,7 +123,7 @@ const link = 'inline-flex items-center gap-1 text-sm font-medium text-primary ho
         <section :class="[card, 'flex flex-col lg:col-span-3']">
           <div :class="cardHead">
             <h2 :class="cardTitle">Essais de la semaine</h2>
-            <RouterLink to="/planning" :class="link">Planning <ChevronRight class="size-4" aria-hidden="true" /></RouterLink>
+            <RouterLink to="/planning" aria-label="Planning" :class="link"><span class="hidden md:inline">Planning</span> <ChevronRight class="size-4" aria-hidden="true" /></RouterLink>
           </div>
           <!-- Desktop: 7 days side by side -->
           <div class="hidden flex-1 grid-cols-7 divide-x md:grid">
@@ -160,7 +161,7 @@ const link = 'inline-flex items-center gap-1 text-sm font-medium text-primary ho
       <section :class="card">
         <div :class="cardHead">
           <h2 :class="cardTitle">Derniers candidats modifiés</h2>
-          <RouterLink to="/candidates" :class="link">Tous les candidats <ChevronRight class="size-4" aria-hidden="true" /></RouterLink>
+          <RouterLink to="/candidates" aria-label="Tous les candidats" :class="link"><span class="hidden md:inline">Tous les candidats</span> <ChevronRight class="size-4" aria-hidden="true" /></RouterLink>
         </div>
         <div v-if="!recent.length" class="flex flex-col items-center gap-2 px-4 py-10 text-center text-sm text-muted-foreground">
           <Users class="size-6" aria-hidden="true" />
