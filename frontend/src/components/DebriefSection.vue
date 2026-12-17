@@ -98,23 +98,24 @@ const field = 'w-full rounded-md border border-input bg-card px-3 py-2 text-sm t
         v-model="decision"
         legend="Vous le prenez ?"
         name="decision"
+        required
         :options="[{ value: 'yes', label: 'Oui' }, { value: 'no', label: 'Non' }]"
       />
       <label class="flex flex-col gap-2">
-        <span>Expliquez votre choix</span>
+        <span class="req">Expliquez votre choix</span>
         <textarea v-model="form.comment" rows="4" maxlength="5000" :class="[field, 'resize-y']" />
       </label>
       <template v-if="decision === 'yes'">
         <label class="flex flex-col gap-2">
-          <span>Date de début</span>
+          <span class="req">Date de début</span>
           <input v-model="form.start" type="date" :min="trialDay" :class="field" />
         </label>
         <label v-if="needsEnd" class="flex flex-col gap-2">
-          <span>Date de fin</span>
+          <span class="req">Date de fin</span>
           <input v-model="form.end" type="date" :min="form.start" :class="field" />
         </label>
         <label v-if="needsHours" class="flex flex-col gap-2">
-          <span>Heures disponibles par semaine</span>
+          <span class="req">Heures disponibles par semaine</span>
           <input v-model="form.hours" type="number" inputmode="numeric" min="1" max="48" :class="field" />
         </label>
       </template>

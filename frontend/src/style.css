@@ -124,7 +124,8 @@
 }
 
 @layer base {
-  * { @apply border-border outline-ring/50; }
+  /* No pinch or double-tap zoom: the app is a fixed-size screen. Set on every element, because touch-action only counts up to the nearest scroller. */
+  * { @apply border-border outline-ring/50; touch-action: pan-x pan-y; }
   /* iOS Safari paints the status-bar area with the html background: the app canvas (login swaps in its photo). */
   html { background: var(--background); }
   body {
@@ -152,3 +153,8 @@
   button:focus-visible, a:focus-visible { outline: 3px solid var(--ring); outline-offset: 2px; }
 }
 
+
+/* Required field: a red asterisk after the label, hidden from screen readers (the empty alt after the slash). */
+@layer components {
+  .req::after { content: ' *' / ''; color: var(--destructive); }
+}

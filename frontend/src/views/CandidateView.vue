@@ -151,19 +151,20 @@ const integrations = computed(() => {
             </div>
           </div>
         </div>
-        <div class="flex flex-wrap gap-2">
-          <Button variant="outline" class="h-9 px-3" :disabled="busy === 'cv'" @click="showCv">
+        <!-- Mobile: the buttons share the full width, like the blocks below -->
+        <div class="flex gap-2 md:flex-wrap">
+          <Button variant="outline" class="h-9 flex-1 px-3 md:flex-none" :disabled="busy === 'cv'" @click="showCv">
             <LoaderCircle v-if="busy === 'cv'" class="animate-spin" aria-hidden="true" />
             <FileText v-else aria-hidden="true" />
             Voir le CV
           </Button>
           <template v-if="user?.role === 'hr'">
-            <Button as-child variant="outline" class="h-9 px-3">
+            <Button as-child variant="outline" class="h-9 flex-1 px-3 md:flex-none">
               <RouterLink :to="`/candidates/${id}/edit`"><Pencil aria-hidden="true" /> Modifier</RouterLink>
             </Button>
             <Button
               variant="outline"
-              class="h-9 px-3 text-destructive hover:text-destructive"
+              class="h-9 flex-1 px-3 text-destructive hover:text-destructive md:flex-none"
               :disabled="busy === 'delete'"
               @click="remove"
             >

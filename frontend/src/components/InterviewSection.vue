@@ -143,7 +143,7 @@ const link = 'w-fit cursor-pointer text-base text-muted-foreground underline und
     <h2 class="text-base">Entretien</h2>
     <template v-if="stage === 'interview_to_schedule' || editingInterview">
       <label class="flex flex-col gap-2">
-        <span>Date et heure</span>
+        <span class="req">Date et heure</span>
         <input v-model="interviewAt" type="datetime-local" :class="field" />
       </label>
       <Button class="h-10 px-4" :disabled="busy" @click="saveInterview">
@@ -166,7 +166,7 @@ const link = 'w-fit cursor-pointer text-base text-muted-foreground underline und
     <h2 class="text-base">Compte rendu</h2>
     <label class="flex cursor-pointer items-start gap-3">
       <input v-model="consent" type="checkbox" class="mt-1 size-5 accent-primary" />
-      <span>Le candidat accepte que l'entretien soit enregistré et analysé par une IA.</span>
+      <span class="req">Le candidat accepte que l'entretien soit enregistré et analysé par une IA.</span>
     </label>
 
     <Button v-if="recording" class="h-10 px-4" @click="stop">
@@ -222,7 +222,7 @@ const link = 'w-fit cursor-pointer text-base text-muted-foreground underline und
     <h2 class="text-base">Essai</h2>
     <template v-if="isManager && (stage === 'trial_to_schedule' || (editingTrial && stage === 'trial_scheduled'))">
       <label class="flex flex-col gap-2">
-        <span>Date et heure d'arrivée</span>
+        <span class="req">Date et heure d'arrivée</span>
         <input v-model="trialAt" type="datetime-local" :class="field" />
       </label>
       <Button class="h-10 px-4" :disabled="busy" @click="saveTrial">

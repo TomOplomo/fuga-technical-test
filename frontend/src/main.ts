@@ -39,4 +39,7 @@ window.visualViewport?.addEventListener('resize', () => {
     el.scrollIntoView({ block: 'nearest' })
 })
 
+// iOS ignores user-scalable=no in Safari and sends pinches as gesture events: cancel them.
+document.addEventListener('gesturestart', (e) => e.preventDefault())
+
 createApp(App).use(router).mount('#app')

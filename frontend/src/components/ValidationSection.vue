@@ -117,7 +117,7 @@ const field = 'w-full rounded-md border border-input bg-card px-3 py-2 text-sm t
       <form v-if="isHr" class="flex flex-col gap-4" @submit.prevent="submit">
         <p class="text-muted-foreground">Relisez le rapport ci-dessus, complétez les informations de paie, puis validez.</p>
         <label v-for="f in fields" :key="f.key" class="flex flex-col gap-2">
-          <span>{{ f.label }}<span v-if="f.optional" class="text-muted-foreground"> (facultatif)</span></span>
+          <span :class="!f.optional && 'req'">{{ f.label }}<span v-if="f.optional" class="text-muted-foreground"> (facultatif)</span></span>
           <input v-model="form[f.key]" :type="f.type ?? 'text'" :class="field" autocomplete="off" />
         </label>
         <p v-if="error" class="text-destructive" role="alert">{{ error }}</p>

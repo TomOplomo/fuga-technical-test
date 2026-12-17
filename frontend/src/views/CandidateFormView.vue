@@ -112,17 +112,17 @@ const label = 'mb-1.5 block text-sm font-medium'
     <form v-else class="flex flex-col gap-6" novalidate @submit.prevent="submit">
       <div class="grid gap-6 sm:grid-cols-2">
         <div>
-          <label for="first_name" :class="label">Prénom</label>
+          <label for="first_name" :class="[label, 'req']">Prénom</label>
           <input id="first_name" v-model="form.first_name" required maxlength="100" autocomplete="off" :class="field" />
         </div>
         <div>
-          <label for="last_name" :class="label">Nom</label>
+          <label for="last_name" :class="[label, 'req']">Nom</label>
           <input id="last_name" v-model="form.last_name" required maxlength="100" autocomplete="off" :class="field" />
         </div>
       </div>
 
-      <PillChoice v-model="form.position" legend="Poste visé" name="position" :options="positions" />
-      <PillChoice v-model="form.contract_type" legend="Contrat" name="contract_type" :options="contracts" />
+      <PillChoice v-model="form.position" legend="Poste visé" name="position" required :options="positions" />
+      <PillChoice v-model="form.contract_type" legend="Contrat" name="contract_type" required :options="contracts" />
 
       <div>
         <label for="notes" :class="label">Notes</label>
@@ -137,7 +137,7 @@ const label = 'mb-1.5 block text-sm font-medium'
       </div>
 
       <div>
-        <span :class="label">CV</span>
+        <span :class="[label, !editing && 'req']">CV</span>
         <label
           class="flex cursor-pointer items-center gap-4 rounded-md border border-dashed bg-card p-4 transition-colors hover:bg-muted has-focus-visible:outline-3 has-focus-visible:outline-ring"
         >
