@@ -7,45 +7,36 @@ import './composables/useTheme' // applies the theme before the first paint
 // Installed iOS app with a translucent status bar: the page starts under the clock but
 // innerHeight is one status bar short (793 px on an 852 px iPhone) while 100dvh is not,
 // so neither fits. Give the body the real screen height instead (read in style.css).
-//
-// The keyboard: iOS does not resize the page, it slides the keyboard over it and later
-// scrolls the window to the field, a beat behind. Instead the body shrinks to the visible
-// height (visualViewport), so the field's own view scrolls it into place. From the second
-// opening on, the last keyboard height is applied as soon as a field gets focus, and the
-// body's height transition (style.css) runs alongside the keyboard's slide.
 const iosApp = (navigator as Navigator & { standalone?: boolean }).standalone === true
 const root = document.documentElement
-let keyboard = 0 // last keyboard height seen, in px
 
-const isField = (el: Element | null) =>
-  el instanceof HTMLTextAreaElement ||
-  el instanceof HTMLSelectElement ||
-  (el instanceof HTMLInputElement && !['radio', 'checkbox', 'file', 'button', 'submit'].includes(el.type))
-
-function fullHeight() {
-  return innerWidth === screen.width ? screen.height : innerHeight // iOS keeps screen.* in portrait
-}
-
+// The keyboard (iOS): the page is not resized. iOS slides the keyboard over it and pans the
+// visible area (visualViewport) up to the field, by its own amount. So when the keyboard is
+// open, the body takes exactly the visible area: its height, and its offset (--vv-top), so
+// nothing is pushed above the screen or cut under the keyboard. The field's own view
+// (main) then scrolls the field into place. Android resizes the page itself: offset 0, no-op.
 function fit() {
   const vv = window.visualViewport
-  const open = vv ? Math.max(0, Math.round(innerHeight - vv.height)) : 0
-  if (open > 100) keyboard = open // smaller gaps are toolbars, not a keyboard
-  root.style.setProperty('--app-h', `${fullHeight() - (open > 100 ? open : 0)}px`)
-  scrollTo(0, 0) // undo the window scroll iOS adds when the keyboard opens
-  if (open > 100 && isField(document.activeElement)) document.activeElement!.scrollIntoView({ block: 'center' })
+  const keyboard = vv && innerHeight - vv.height > 100 // smaller gaps are toolbars, not a keyboard
+  if (keyboard) {
+    root.style.setProperty('--app-h', `${vv.height}px`)
+    root.style.setProperty('--vv-top', `${vv.offsetTop}px`)
+  } else {
+    root.style.removeProperty('--vv-top')
+    const portrait = innerWidth === screen.width // iOS keeps screen.* in portrait
+    if (iosApp && portrait) root.style.setProperty('--app-h', `${screen.height}px`)
+    else root.style.removeProperty('--app-h')
+  }
 }
-
-if (iosApp) {
-  root.classList.add('ios-app')
-  fit()
-  addEventListener('resize', fit)
-  window.visualViewport?.addEventListener('resize', fit)
-  // Move up with the keyboard, not after it (needs one opening to know its height).
-  addEventListener('focusin', (e) => {
-    if (keyboard && isField(e.target as Element)) root.style.setProperty('--app-h', `${fullHeight() - keyboard}px`)
-  })
-  // Leaving all fields: back to full height, unless focus just moved to another field.
-  addEventListener('focusout', () => setTimeout(() => !isField(document.activeElement) && fit(), 50))
-}
+fit()
+addEventListener('resize', fit)
+window.visualViewport?.addEventListener('resize', fit)
+window.visualViewport?.addEventListener('scroll', fit) // the user drags the page while typing
+// Keyboard open: keep the focused field in view inside its scrolling container.
+window.visualViewport?.addEventListener('resize', () => {
+  const el = document.activeElement
+  if (root.style.getPropertyValue('--vv-top') && el instanceof HTMLElement && el.matches('input, textarea, select'))
+    el.scrollIntoView({ block: 'nearest' })
+})
 
 createApp(App).use(router).mount('#app')
