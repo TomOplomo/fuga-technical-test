@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { ChevronRight, LoaderCircle } from '@lucide/vue'
+import PillChoice from '@/components/PillChoice.vue'
+import { Button } from '@/components/ui/button'
 import QRCode from 'qrcode'
 import { onMounted, onUnmounted, ref, watchEffect } from 'vue'
 import { useRouter } from 'vue-router'
@@ -10,7 +12,8 @@ import { useTheme } from '@/composables/useTheme'
 
 const router = useRouter()
 const { login } = useAuth()
-const loading = ref<Role | null>(null)
+const loading = ref(false)
+const role = ref<Role>('hr')
 const error = ref('')
 const password = ref('')
 
@@ -22,20 +25,20 @@ const roles: { role: Role; title: string; desc: string }[] = [
   { role: 'manager', title: 'Manager / Chef', desc: 'Mener les entretiens, les essais et les débriefs' },
 ]
 
-async function choose(role: Role) {
+async function submit() {
   if (loading.value) return
-  loading.value = role
+  loading.value = true
   error.value = ''
   try {
-    await login(role, password.value)
+    await login(role.value, password.value)
     router.replace('/home')
   } catch (e) {
     error.value =
       (e as { code?: string }).code === 'invalid_password'
         ? 'Mot de passe incorrect.'
-        : 'Le serveur ne répond pas. Vérifiez votre connexion, puis choisissez à nouveau votre profil.'
+        : 'Le serveur ne répond pas. Vérifiez votre connexion, puis réessayez.'
   } finally {
-    loading.value = null
+    loading.value = false
   }
 }
 
@@ -62,7 +65,7 @@ if (window.matchMedia('(min-width: 768px)').matches) {
 <template>
   <div class="flex min-h-0 flex-1 flex-col">
     <!-- Photo: top of the screen on mobile (the sheet rises over it), top two thirds on desktop -->
-    <section class="relative flex min-h-0 flex-1 flex-col overflow-hidden md:h-2/3 md:flex-none">
+    <section class="relative flex min-h-0 flex-1 flex-col overflow-hidden">
       <picture>
         <source media="(min-width: 768px)" :srcset="photoLandscape" />
         <img :src="photoPortrait" alt="" class="absolute inset-0 size-full object-cover object-[50%_30%] md:object-[50%_45%]" />
@@ -94,49 +97,39 @@ if (window.matchMedia('(min-width: 768px)').matches) {
 
     <!-- Profile choice: a sheet rising over the photo on mobile, the cream bottom third on desktop -->
     <section
-      class="relative -mt-8 rounded-t-xl bg-background px-6 pt-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:mt-0 md:flex md:h-1/3 md:items-center md:rounded-none md:px-10 md:py-0"
+      class="relative -mt-8 rounded-t-xl bg-background px-6 pt-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:mt-0 md:flex md:items-center md:rounded-none md:px-10 md:py-8"
     >
       <div class="md:mx-auto md:grid md:w-full md:max-w-6xl md:grid-cols-[1fr_1.4fr_auto] md:items-center md:gap-12">
         <h1
           class="font-sans text-base font-medium text-foreground md:font-heading md:text-3xl md:leading-tight xl:text-4xl md:font-extrabold md:text-primary"
         >
-          Choisissez votre profil pour tester l'application
+          Connectez-vous pour tester l'application
         </h1>
 
-        <div class="mt-4 md:mt-0">
-          <!-- Shared demo password, given with the link: the profile buttons send it -->
-          <label for="demo-password" class="block text-sm font-medium text-foreground">Mot de passe de démo</label>
-          <input
-            id="demo-password"
-            v-model="password"
-            type="password"
-            autocomplete="current-password"
-            class="mt-1 h-11 w-full rounded-md border border-primary/40 bg-card px-3 text-base text-foreground outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
-            @keydown.enter.prevent
-          />
-          <ul class="mt-2 divide-y divide-primary/15">
-            <li v-for="r in roles" :key="r.role">
-              <button
-                type="button"
-                :disabled="!!loading"
-                class="group flex min-h-20 w-full items-center gap-4 py-4 text-left disabled:opacity-60 md:min-h-0 md:py-3"
-                @click="choose(r.role)"
-              >
-                <span class="min-w-0 flex-1">
-                  <span class="block font-heading text-3xl leading-tight font-extrabold text-primary md:text-2xl">{{ r.title }}</span>
-                  <span class="block text-sm text-foreground/80">{{ r.desc }}</span>
-                </span>
-                <span
-                  class="grid size-12 shrink-0 place-items-center rounded-md border border-primary text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground md:size-10"
-                >
-                  <LoaderCircle v-if="loading === r.role" class="size-5 animate-spin" aria-hidden="true" />
-                  <ChevronRight v-else class="size-5" aria-hidden="true" />
-                </span>
-              </button>
-            </li>
-          </ul>
-          <p v-if="error" role="alert" class="mt-2 text-sm font-medium text-brick">{{ error }}</p>
-        </div>
+        <form class="mt-4 flex flex-col gap-4 md:mt-0" @submit.prevent="submit">
+          <div>
+            <PillChoice v-model="role" legend="Profil" name="role" :options="roles.map((r) => ({ value: r.role, label: r.title }))" />
+            <p class="mt-1.5 text-sm text-foreground/70">{{ roles.find((r) => r.role === role)?.desc }}</p>
+          </div>
+
+          <!-- Shared demo password, given with the link -->
+          <div>
+            <label for="demo-password" class="block font-heading text-lg font-bold text-primary">Mot de passe de démo</label>
+            <input
+              id="demo-password"
+              v-model="password"
+              type="password"
+              autocomplete="current-password"
+              class="mt-2 h-11 w-full rounded-md border border-primary/40 bg-card px-3 text-base text-foreground outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
+            />
+          </div>
+
+          <Button type="submit" :disabled="loading" class="h-11 text-base">
+            <LoaderCircle v-if="loading" class="size-5 animate-spin" aria-hidden="true" />
+            Se connecter
+          </Button>
+          <p v-if="error" role="alert" class="text-sm font-medium text-brick">{{ error }}</p>
+        </form>
 
         <!-- Desktop only: open the app on a phone -->
         <div v-if="qr" class="hidden w-40 flex-col items-center gap-3 border-l-2 border-primary/15 pl-12 text-center md:flex md:w-auto">
