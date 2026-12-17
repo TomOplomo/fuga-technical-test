@@ -51,7 +51,7 @@ type JWTConfig struct {
 // minJWTSecretBytes is the minimum length of JWT_SECRET (256 bits).
 const (
 	minJWTSecretBytes    = 32
-	minDemoPasswordBytes = 12
+	minDemoPasswordBytes = 10
 )
 
 // IsProduction is true for every environment except "development".

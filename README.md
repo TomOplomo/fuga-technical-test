@@ -308,7 +308,7 @@ Les erreurs ont toutes la même forme, avec un code stable que le front traduit 
 
 ## 9. Sécurité
 
-- **Mots de passe** : un mot de passe de démo partagé par rôle (`DEMO_PASSWORD`, 12 caractères minimum en production), comparé en temps constant.
+- **Mots de passe** : un mot de passe de démo partagé par rôle (`DEMO_PASSWORD`, 10 caractères minimum en production), comparé en temps constant.
 - **Jetons** : JWT HS256 avec émetteur, audience et durée de vie (24 h par défaut). Le secret fait au moins 32 caractères.
 - **Rôles** : vérifiés côté serveur à chaque requête, en relisant le compte en base, et pas seulement à partir du jeton.
 - **Configuration** : validée au démarrage. En production, une variable manquante ou trop faible empêche l'API de démarrer.
@@ -412,7 +412,7 @@ Variables à renseigner dans `backend/.env` :
 | `ALLOWED_ORIGINS` | Origines autorisées par CORS, ex. `http://localhost:5180` |
 | `GEMINI_API_KEY` | Clé Google AI Studio (https://aistudio.google.com/apikey). Vide : l'app tourne, la génération de rapport répond `503` |
 | `GEMINI_MODEL` | Modèle principal, `gemini-3.5-flash-lite` par défaut |
-| `DEMO_PASSWORD` | Mot de passe partagé des comptes de démo. Vide en développement : aucun mot de passe demandé. Obligatoire en production, 12 caractères minimum |
+| `DEMO_PASSWORD` | Mot de passe partagé des comptes de démo. Vide en développement : aucun mot de passe demandé. Obligatoire en production, 10 caractères minimum |
 
 ```bash
 make up           # construit et démarre l'API (port 8080) et PostgreSQL
