@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { SHIFT_HOURS } from '@/composables/useWeek'
-import { CalendarClock, LoaderCircle, Mic, Sparkles, Square, Upload } from '@lucide/vue'
+import { CalendarClock, LoaderCircle, Square, Upload } from '@lucide/vue'
 import { computed, onMounted, onUnmounted, reactive, ref, watch } from 'vue'
 import { onBeforeRouteLeave } from 'vue-router'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/composables/useAuth'
 import {
@@ -66,6 +67,7 @@ const { recording, seconds, audio, start, stop } = useRecorder()
 const notes = ref(props.candidate.interview_notes)
 const consent = ref(false)
 const redo = ref(false)
+const confirmRedo = ref(false)
 const clock = computed(() => `${Math.floor(seconds.value / 60)}:${String(seconds.value % 60).padStart(2, '0')}`)
 
 async function record() {
@@ -174,7 +176,7 @@ const link = 'w-fit cursor-pointer text-base text-muted-foreground underline und
     </Button>
     <template v-else>
       <Button class="h-10 px-4" :disabled="!consent || busy" @click="record">
-        <Mic aria-hidden="true" /> {{ audio ? 'Recommencer' : "Enregistrer l'entretien" }}
+        {{ audio ? 'Recommencer' : "Enregistrer l'entretien" }}
       </Button>
       <label class="flex w-fit cursor-pointer items-center gap-2 text-muted-foreground hover:text-primary">
         <Upload class="size-4" aria-hidden="true" /> Importer un fichier audio
@@ -191,7 +193,6 @@ const link = 'w-fit cursor-pointer text-base text-muted-foreground underline und
 
     <Button class="h-10 px-4" :disabled="!canSend || busy" @click="send">
       <LoaderCircle v-if="busy" class="animate-spin" aria-hidden="true" />
-      <Sparkles v-else aria-hidden="true" />
       {{ busy ? "L'IA rédige le rapport…" : 'Rédiger le rapport' }}
     </Button>
     <button v-if="redo" type="button" :class="link" :disabled="busy" @click="redo = false">Garder le rapport actuel</button>
@@ -213,9 +214,17 @@ const link = 'w-fit cursor-pointer text-base text-muted-foreground underline und
         <LoaderCircle v-if="busy" class="animate-spin" aria-hidden="true" />
         Valider le rapport
       </Button>
-      <button type="button" :class="link" @click="redo = true">Refaire le rapport</button>
+      <button type="button" :class="link" @click="confirmRedo = true">Refaire le rapport</button>
     </template>
   </section>
+
+  <ConfirmDialog
+    v-model:open="confirmRedo"
+    title="Refaire le rapport ?"
+    description="L'audio de l'entretien n'est jamais conservé. Pour refaire le rapport, il faudra réenregistrer ou importer un fichier audio, ou partir de vos notes. Le rapport actuel reste en place tant que le nouveau n'est pas rédigé."
+    confirm-label="Continuer"
+    @confirm="(redo = true), (confirmRedo = false)"
+  />
 
   <!-- Trial date -->
   <section v-if="stage === 'trial_to_schedule' || candidate.trial_at" :class="card">

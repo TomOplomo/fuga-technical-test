@@ -1,18 +1,10 @@
 <script setup lang="ts">
 import { Check, FileText, LoaderCircle, Pencil, Trash2, X } from '@lucide/vue'
-import {
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogOverlay,
-  AlertDialogPortal,
-  AlertDialogRoot,
-  AlertDialogTitle,
-} from 'reka-ui'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BackButton from '@/components/BackButton.vue'
 import Badge from '@/components/Badge.vue'
+import ConfirmDialog from '@/components/ConfirmDialog.vue'
 import DebriefSection from '@/components/DebriefSection.vue'
 import InterviewSection from '@/components/InterviewSection.vue'
 import ValidationSection from '@/components/ValidationSection.vue'
@@ -256,32 +248,16 @@ const integrations = computed(() => {
 
     <p v-if="error" class="text-sm text-destructive" role="alert">{{ error }}</p>
 
-    <AlertDialogRoot v-model:open="confirmDelete">
-      <AlertDialogPortal>
-        <AlertDialogOverlay class="fixed inset-0 z-50 bg-black/40" />
-        <AlertDialogContent
-          class="fixed top-1/2 left-1/2 z-50 w-[calc(100%-1.5rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-md border bg-card p-5 shadow-lg"
-          @escape-key-down="busy === 'delete' && $event.preventDefault()"
-        >
-          <AlertDialogTitle class="font-heading text-lg font-semibold">Supprimer cette fiche ?</AlertDialogTitle>
-          <AlertDialogDescription class="mt-2 text-sm text-muted-foreground">
-            La fiche de {{ candidate?.first_name }} {{ candidate?.last_name }} et son CV seront supprimés définitivement.
-          </AlertDialogDescription>
-          <div class="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
-            <AlertDialogCancel as-child>
-              <Button variant="outline" class="h-10 px-4" :disabled="busy === 'delete'">Annuler</Button>
-            </AlertDialogCancel>
-            <Button
-              class="h-10 bg-destructive px-4 text-white hover:bg-destructive/90"
-              :disabled="busy === 'delete'"
-              @click="remove"
-            >
-              <LoaderCircle v-if="busy === 'delete'" class="animate-spin" aria-hidden="true" />
-              <Trash2 v-else aria-hidden="true" /> Supprimer
-            </Button>
-          </div>
-        </AlertDialogContent>
-      </AlertDialogPortal>
-    </AlertDialogRoot>
+    <ConfirmDialog
+      v-model:open="confirmDelete"
+      title="Supprimer cette fiche ?"
+      :description="`La fiche de ${candidate?.first_name} ${candidate?.last_name} et son CV seront supprimés définitivement.`"
+      confirm-label="Supprimer"
+      destructive
+      :busy="busy === 'delete'"
+      @confirm="remove"
+    >
+      <template #icon><Trash2 aria-hidden="true" /></template>
+    </ConfirmDialog>
   </div>
 </template>
