@@ -141,6 +141,7 @@ func seedDemoCandidates(db *gorm.DB, hrID uuid.UUID) error {
 	}
 
 	demo = append(demo, extraCandidates(at, day)...)
+	demo = append(demo, trialCandidates(at, day)...)
 
 	for i := range demo {
 		c := &demo[i]
@@ -157,6 +158,12 @@ func seedDemoCandidates(db *gorm.DB, hrID uuid.UUID) error {
 		}
 	}
 	return nil
+}
+
+// genericReports are the interview reports of the bulk candidates, by position.
+var genericReports = map[string]demoReport{
+	models.PositionFloor:   {"Aisance relationnelle, présentation soignée, sens du service.", "Peu d'expérience sur les gros services du week-end.", "2 ans de service en salle en brasserie.", "Soirs et week-ends."},
+	models.PositionKitchen: {"Rigoureux, bonne tenue de poste, respect des fiches techniques.", "Rythme des coups de feu à confirmer en conditions réelles.", "3 ans en cuisine, poste chaud et froid.", "Temps plein, horaires coupés acceptés."},
 }
 
 // extraCandidates bulk-fills the list so long lists, filters and the planning can be judged.
@@ -176,10 +183,6 @@ func extraCandidates(at func(days, hour, min int) *time.Time, day func(days int)
 		"Cherche un complément de revenu en parallèle de ses études.",
 		"A déjà travaillé dans le groupe, bon souvenir de l'équipe.",
 	}
-	reports := map[string]demoReport{
-		models.PositionFloor:   {"Aisance relationnelle, présentation soignée, sens du service.", "Peu d'expérience sur les gros services du week-end.", "2 ans de service en salle en brasserie.", "Soirs et week-ends."},
-		models.PositionKitchen: {"Rigoureux, bonne tenue de poste, respect des fiches techniques.", "Rythme des coups de feu à confirmer en conditions réelles.", "3 ans en cuisine, poste chaud et froid.", "Temps plein, horaires coupés acceptés."},
-	}
 	contracts := []string{models.ContractCDI, models.ContractCDD, models.ContractExtra}
 	positions := []string{models.PositionFloor, models.PositionKitchen}
 
@@ -192,7 +195,7 @@ func extraCandidates(at func(days, hour, min int) *time.Time, day func(days int)
 			c.InterviewAt = at(1+i%4, 9+i%8, 0)
 		}
 		if stage >= 2 {
-			r := reports[pos]
+			r := genericReports[pos]
 			c.InterviewAt = at(-1-i%5, 9+i%8, 0)
 			c.InterviewNotes = "Entretien enregistré (démo)."
 			c.ReportStrengths, c.ReportConcerns, c.ReportExperience, c.ReportAvailability = r.strengths, r.concerns, r.experience, r.availability
@@ -233,6 +236,32 @@ func extraCandidates(at func(days, hour, min int) *time.Time, day func(days int)
 			}
 		}
 		out = append(out, c)
+	}
+	return out
+}
+
+// trialCandidates fills the next two weeks of the planning: two trials a day, lunch and dinner slots.
+func trialCandidates(at func(days, hour, min int) *time.Time, day func(days int) *time.Time) []models.Candidate {
+	firsts := []string{"Axel", "Brice", "Cecile", "Dylan", "Elsa", "Fanny", "Gaspard", "Hana", "Isaac", "Jeanne", "Kevin", "Laura", "Malo", "Nora"}
+	lasts := []string{"Andre", "Barre", "Chauvin", "Denis", "Etienne", "Fabre", "Guillot", "Hamon", "Jacob", "Klein", "Leroy", "Maillard", "Navarro", "Olivier"}
+	slots := [][2]int{{11, 30}, {12, 0}, {12, 30}, {18, 0}, {18, 30}, {19, 0}, {19, 30}}
+	contracts := []string{models.ContractCDI, models.ContractCDD, models.ContractExtra}
+	positions := []string{models.PositionFloor, models.PositionKitchen}
+
+	out := make([]models.Candidate, 0, 28)
+	for i := 0; i < 28; i++ {
+		pos := positions[(i/2+i)%2]
+		r := genericReports[pos]
+		slot := slots[(i*3)%len(slots)]
+		out = append(out, models.Candidate{
+			FirstName: firsts[i%14], LastName: lasts[(i*5+i/14)%14], Position: pos, ContractType: contracts[i%3],
+			Notes:           "Essai planifié (démo).",
+			InterviewAt:     at(-2-i%4, 10+i%6, 0),
+			InterviewNotes:  "Entretien enregistré (démo).",
+			ReportStrengths: r.strengths, ReportConcerns: r.concerns, ReportExperience: r.experience, ReportAvailability: r.availability,
+			ReportValidatedAt: day(-1 - i%2),
+			TrialAt:           at(1+i/2, slot[0], slot[1]),
+		})
 	}
 	return out
 }
