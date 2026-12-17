@@ -24,7 +24,8 @@ const tabs = [
 ]
 
 // Mobile tab bar only on the tab pages; every other page has its own back button.
-const onTab = computed(() => tabs.some((t) => t.to === route.path))
+const tabIndex = computed(() => tabs.findIndex((t) => t.to === route.path))
+const onTab = computed(() => tabIndex.value >= 0)
 
 function leave() {
   logout()
@@ -101,12 +102,19 @@ function leave() {
       class="absolute inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] grid grid-cols-4 gap-1 rounded-xl border bg-card/90 p-1.5 shadow-lg backdrop-blur md:hidden"
       aria-label="Navigation principale"
     >
+      <!-- Active-tab indicator: slides between tabs. Width = one column (inner width minus padding and 3 gaps, / 4);
+           each step moves one column plus one gap. Radius = bar radius (24px) minus its padding (6px), so the curves stay parallel. -->
+      <span
+        class="absolute top-1.5 bottom-1.5 left-1.5 w-[calc((100%-24px)/4)] rounded-[18px] bg-muted transition-transform duration-300 ease-out motion-reduce:transition-none"
+        :style="{ transform: `translateX(calc(${tabIndex} * (100% + 4px)))` }"
+        aria-hidden="true"
+      />
       <RouterLink
         v-for="t in tabs"
         :key="t.to"
         :to="t.to"
-        class="relative flex h-14 flex-col items-center justify-center gap-0.5 rounded-md text-xs text-foreground/50"
-        active-class="bg-muted !text-primary font-medium"
+        class="relative flex h-14 flex-col items-center justify-center gap-0.5 rounded-[18px] text-xs text-foreground/50 transition-colors"
+        active-class="!text-primary font-medium"
       >
         <component :is="t.icon" class="size-6" aria-hidden="true" />
         <span v-if="badge(t.to)" class="absolute left-1/2 top-2 ml-1.5 size-2.5 rounded-full bg-destructive">
