@@ -140,8 +140,13 @@ func seedDemoCandidates(db *gorm.DB, hrID uuid.UUID) error {
 				StreetNumber: 12, Street: "rue de la République", PostalCode: "69002", City: "Lyon"}},
 	}
 
-	demo = append(demo, extraCandidates(at, day)...)
-	demo = append(demo, trialCandidates(at, day)...)
+	// Monday of next week, in days from today (Sunday: tomorrow).
+	nextMon := (8 - int(now.Weekday())) % 7
+	if nextMon == 0 {
+		nextMon = 7
+	}
+	demo = append(demo, extraCandidates(at, day, nextMon)...)
+	demo = append(demo, trialCandidates(at, day, nextMon)...)
 
 	for i := range demo {
 		c := &demo[i]
@@ -168,7 +173,7 @@ var genericReports = map[string]demoReport{
 
 // extraCandidates bulk-fills the list so long lists, filters and the planning can be judged.
 // Stages cycle through all eight, so every stage and contract stays represented.
-func extraCandidates(at func(days, hour, min int) *time.Time, day func(days int) *time.Time) []models.Candidate {
+func extraCandidates(at func(days, hour, min int) *time.Time, day func(days int) *time.Time, nextMon int) []models.Candidate {
 	names := [][2]string{
 		{"Emma", "Lambert"}, {"Louis", "Faure"}, {"Jade", "Mercier"}, {"Nathan", "Blanc"}, {"Alice", "Guerin"}, {"Theo", "Muller"},
 		{"Zoe", "Henry"}, {"Maxime", "Perrin"}, {"Lina", "Robin"}, {"Paul", "Clement"}, {"Eva", "Gauthier"}, {"Adam", "Morin"},
@@ -187,7 +192,7 @@ func extraCandidates(at func(days, hour, min int) *time.Time, day func(days int)
 	positions := []string{models.PositionFloor, models.PositionKitchen}
 
 	out := make([]models.Candidate, 0, len(names))
-	for i, n := range names {
+	for i, n := range names[:15] {
 		stage := i % 8 // 0 interview to schedule ... 7 validated, same order as the Stage constants
 		pos, contract := positions[i%2], contracts[i%3]
 		c := models.Candidate{FirstName: n[0], LastName: n[1], Position: pos, ContractType: contract, Notes: notes[i%len(notes)]}
@@ -204,7 +209,7 @@ func extraCandidates(at func(days, hour, min int) *time.Time, day func(days int)
 			c.ReportValidatedAt = day(-i % 4)
 		}
 		if stage == 4 {
-			c.TrialAt = at(1+i%6, 11+i%8, 0)
+			c.TrialAt = at(nextMon+3+i/8, 11+i%8, 0) // Thursday, then Friday, of next week
 		}
 		if stage >= 5 {
 			c.TrialAt = at(-2-i%5, 12+i%6, 0)
@@ -240,16 +245,18 @@ func extraCandidates(at func(days, hour, min int) *time.Time, day func(days int)
 	return out
 }
 
-// trialCandidates fills the next two weeks of the planning: two trials a day, lunch and dinner slots.
-func trialCandidates(at func(days, hour, min int) *time.Time, day func(days int) *time.Time) []models.Candidate {
+// trialCandidates adds next week's trials: Monday, Wednesday, Thursday, Friday (the bulk candidates add one on each of the last two).
+// Lunch and dinner slots.
+func trialCandidates(at func(days, hour, min int) *time.Time, day func(days int) *time.Time, nextMon int) []models.Candidate {
 	firsts := []string{"Axel", "Brice", "Cecile", "Dylan", "Elsa", "Fanny", "Gaspard", "Hana", "Isaac", "Jeanne", "Kevin", "Laura", "Malo", "Nora"}
 	lasts := []string{"Andre", "Barre", "Chauvin", "Denis", "Etienne", "Fabre", "Guillot", "Hamon", "Jacob", "Klein", "Leroy", "Maillard", "Navarro", "Olivier"}
 	slots := [][2]int{{11, 30}, {12, 0}, {12, 30}, {18, 0}, {18, 30}, {19, 0}, {19, 30}}
 	contracts := []string{models.ContractCDI, models.ContractCDD, models.ContractExtra}
 	positions := []string{models.PositionFloor, models.PositionKitchen}
 
-	out := make([]models.Candidate, 0, 28)
-	for i := 0; i < 28; i++ {
+	offsets := []int{nextMon, nextMon + 2, nextMon + 3, nextMon + 4}
+	out := make([]models.Candidate, 0, len(offsets))
+	for i, off := range offsets {
 		pos := positions[(i/2+i)%2]
 		r := genericReports[pos]
 		slot := slots[(i*3)%len(slots)]
@@ -260,7 +267,7 @@ func trialCandidates(at func(days, hour, min int) *time.Time, day func(days int)
 			InterviewNotes:  "Entretien enregistré (démo).",
 			ReportStrengths: r.strengths, ReportConcerns: r.concerns, ReportExperience: r.experience, ReportAvailability: r.availability,
 			ReportValidatedAt: day(-1 - i%2),
-			TrialAt:           at(1+i/2, slot[0], slot[1]),
+			TrialAt:           at(off, slot[0], slot[1]),
 		})
 	}
 	return out
