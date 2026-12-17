@@ -11,7 +11,7 @@ const model = defineModel<T>({ required: true })
       <label
         v-for="o in options"
         :key="o.value"
-        class="flex h-10 cursor-pointer items-center justify-center rounded-md text-base text-foreground/60 has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-3 has-focus-visible:outline-ring"
+        class="flex h-10 cursor-pointer items-center justify-center rounded-sm text-base text-foreground/60 has-checked:bg-primary has-checked:text-primary-foreground has-focus-visible:outline-3 has-focus-visible:outline-ring"
       >
         <input v-model="model" type="radio" :name="name" :value="o.value" class="sr-only" />
         {{ o.label }}

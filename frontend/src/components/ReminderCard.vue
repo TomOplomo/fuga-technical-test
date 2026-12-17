@@ -18,7 +18,7 @@ const when = (d: Date) =>
     <div class="min-w-0 flex-1 space-y-2">
       <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
         <span
-          class="rounded-sm px-2 py-0.5 text-xs font-medium"
+          class="rounded-xs px-2 py-0.5 text-xs font-medium"
           :class="reminder.due ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground/60'"
         >
           {{ reminder.due ? 'Envoyé' : 'Programmé' }}

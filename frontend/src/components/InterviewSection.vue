@@ -232,7 +232,7 @@ const link = 'w-fit cursor-pointer text-base text-foreground/60 underline underl
     <p v-else-if="stage === 'trial_to_schedule'" class="text-foreground/60">Le manager n'a pas encore fixé la date.</p>
     <template v-else>
       <p class="first-letter:uppercase">{{ dateTime(candidate.trial_at!) }}</p>
-      <div class="rounded-md bg-muted px-4 py-3 text-sm">
+      <div class="rounded-sm bg-muted px-4 py-3 text-sm">
         <p class="font-medium text-primary">Créneau envoyé à Skello (simulé)</p>
         <p>{{ skelloShift }}</p>
         <p class="text-foreground/60">Durée supposée : {{ SHIFT_HOURS }} h.</p>

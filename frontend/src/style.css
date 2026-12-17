@@ -32,6 +32,8 @@
   --color-olive: #89916B;
   --color-night: #134C81;
   --color-deep: #002463;
+  /* Radius scale: xs tags, sm boxes nested in a surface, md surfaces and controls. */
+  --radius-xs: 0.25rem;
   --radius-sm: 0.5rem;
   --radius-md: 0.75rem;
   --radius-lg: 1rem;

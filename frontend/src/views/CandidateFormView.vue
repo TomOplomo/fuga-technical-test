@@ -142,7 +142,7 @@ const label = 'mb-2 block font-heading text-lg font-extrabold text-primary'
           class="flex cursor-pointer items-center gap-4 rounded-md border border-dashed bg-card p-4 transition-colors hover:bg-muted has-focus-visible:outline-3 has-focus-visible:outline-ring"
         >
           <input type="file" accept="application/pdf" class="sr-only" @change="pickCv" />
-          <span class="grid size-11 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground">
+          <span class="grid size-11 shrink-0 place-items-center rounded-sm bg-primary text-primary-foreground">
             <FileText v-if="cvName" aria-hidden="true" />
             <Upload v-else aria-hidden="true" />
           </span>

@@ -42,10 +42,10 @@ onMounted(load)
     <section v-if="loading" class="grid flex-1 place-items-center rounded-md border border-dashed p-8" role="status">
       <span class="sr-only">Chargement des candidats…</span>
       <div class="flex w-full max-w-xs animate-pulse flex-col items-center gap-4 motion-reduce:animate-none" aria-hidden="true">
-        <div class="size-10 rounded-md bg-foreground/10" />
-        <div class="h-6 w-4/5 rounded-md bg-foreground/10" />
-        <div class="h-4 w-full rounded-md bg-foreground/10" />
-        <div class="h-4 w-3/5 rounded-md bg-foreground/10" />
+        <div class="size-10 rounded-sm bg-foreground/10" />
+        <div class="h-6 w-4/5 rounded-sm bg-foreground/10" />
+        <div class="h-4 w-full rounded-sm bg-foreground/10" />
+        <div class="h-4 w-3/5 rounded-sm bg-foreground/10" />
       </div>
     </section>
 

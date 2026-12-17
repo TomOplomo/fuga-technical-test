@@ -81,10 +81,10 @@ const date = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: '
       <div class="space-y-3">
         <h1 class="text-3xl break-words md:text-4xl">{{ candidate.first_name }} {{ candidate.last_name }}</h1>
         <div class="flex flex-wrap gap-2">
-          <span class="rounded-sm bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+          <span class="rounded-xs bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
             {{ positionLabel(candidate.position) }}
           </span>
-          <span class="rounded-sm bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
+          <span class="rounded-xs bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
             {{ contractLabel(candidate.contract_type) }}
           </span>
         </div>

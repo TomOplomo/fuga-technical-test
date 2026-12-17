@@ -44,7 +44,7 @@ const at = (d: Date) => d.toLocaleString('fr-FR', { weekday: 'short', day: 'nume
 // Field use: square corners, thin rules, no decoration.
 const panel = 'overflow-hidden rounded-md border bg-card'
 const rowLink = 'flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted'
-const tag = 'shrink-0 rounded-sm px-2 py-0.5 text-xs font-medium'
+const tag = 'shrink-0 rounded-xs px-2 py-0.5 text-xs font-medium'
 const title = 'font-heading text-base font-bold text-foreground'
 </script>
 

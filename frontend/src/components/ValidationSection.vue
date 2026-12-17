@@ -145,7 +145,7 @@ const field = 'w-full rounded-md border bg-background px-4 py-3 text-base text-f
         </dl>
         <details v-if="record">
           <summary class="cursor-pointer text-foreground/60">Voir les données envoyées</summary>
-          <pre class="mt-2 overflow-x-auto rounded-md bg-muted p-4 text-xs">{{ JSON.stringify(record, null, 2) }}</pre>
+          <pre class="mt-2 overflow-x-auto rounded-sm bg-muted p-4 text-xs">{{ JSON.stringify(record, null, 2) }}</pre>
         </details>
         <template v-if="error">
           <p class="text-destructive" role="alert">{{ error }}</p>
