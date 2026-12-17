@@ -96,13 +96,13 @@ async function submit() {
   }
 }
 
-const field = 'h-12 w-full rounded-2xl border-2 bg-card px-4 text-base text-foreground placeholder:text-foreground/40'
+const field = 'h-12 w-full rounded-md border bg-card px-4 text-base text-foreground placeholder:text-foreground/40'
 const label = 'mb-2 block font-heading text-lg font-extrabold text-primary'
 </script>
 
 <template>
   <div class="mx-auto flex w-full max-w-xl flex-col gap-6">
-    <BackButton :to="id ? `/candidates/${id}` : '/home'" />
+    <BackButton :to="id ? `/candidates/${id}` : '/candidates'" />
     <h1 class="text-3xl md:text-4xl">{{ editing ? 'Modifier la fiche' : 'Nouveau candidat' }}</h1>
 
     <p v-if="loading" class="flex items-center gap-2 text-foreground/60">
@@ -139,10 +139,10 @@ const label = 'mb-2 block font-heading text-lg font-extrabold text-primary'
       <div>
         <span :class="label">CV</span>
         <label
-          class="flex cursor-pointer items-center gap-4 rounded-2xl border-2 border-dashed bg-card p-4 transition-colors hover:bg-muted has-focus-visible:outline-3 has-focus-visible:outline-ring"
+          class="flex cursor-pointer items-center gap-4 rounded-md border border-dashed bg-card p-4 transition-colors hover:bg-muted has-focus-visible:outline-3 has-focus-visible:outline-ring"
         >
           <input type="file" accept="application/pdf" class="sr-only" @change="pickCv" />
-          <span class="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+          <span class="grid size-11 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground">
             <FileText v-if="cvName" aria-hidden="true" />
             <Upload v-else aria-hidden="true" />
           </span>

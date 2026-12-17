@@ -90,7 +90,7 @@ if (window.matchMedia('(min-width: 768px)').matches) {
 
     <!-- Profile choice: a sheet rising over the photo on mobile, the cream bottom third on desktop -->
     <section
-      class="relative -mt-8 rounded-t-[2rem] bg-background px-6 pt-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:mt-0 md:flex md:h-1/3 md:items-center md:rounded-none md:px-10 md:py-0"
+      class="relative -mt-8 rounded-t-xl bg-background px-6 pt-6 pb-[max(1.25rem,env(safe-area-inset-bottom))] md:mt-0 md:flex md:h-1/3 md:items-center md:rounded-none md:px-10 md:py-0"
     >
       <div class="md:mx-auto md:grid md:w-full md:max-w-6xl md:grid-cols-[1fr_1.4fr_auto] md:items-center md:gap-12">
         <h1
@@ -100,7 +100,7 @@ if (window.matchMedia('(min-width: 768px)').matches) {
         </h1>
 
         <div>
-          <ul class="divide-y-2 divide-primary/15">
+          <ul class="divide-y divide-primary/15">
             <li v-for="r in roles" :key="r.role">
               <button
                 type="button"
@@ -113,7 +113,7 @@ if (window.matchMedia('(min-width: 768px)').matches) {
                   <span class="block text-sm text-foreground/80">{{ r.desc }}</span>
                 </span>
                 <span
-                  class="grid size-12 shrink-0 place-items-center rounded-full border-2 border-primary text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground md:size-10"
+                  class="grid size-12 shrink-0 place-items-center rounded-md border border-primary text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground md:size-10"
                 >
                   <LoaderCircle v-if="loading === r.role" class="size-5 animate-spin" aria-hidden="true" />
                   <ChevronRight v-else class="size-5" aria-hidden="true" />

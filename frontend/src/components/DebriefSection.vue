@@ -83,13 +83,13 @@ const summary = computed(() => {
   ].filter((r) => r.value)
 })
 
-const field = 'w-full rounded-2xl border-2 bg-background px-4 py-3 text-base text-foreground'
+const field = 'w-full rounded-md border bg-background px-4 py-3 text-base text-foreground'
 </script>
 
 <template>
   <section
     v-if="candidate.stage === 'trial_scheduled' || candidate.debrief"
-    class="flex flex-col gap-4 rounded-3xl border-2 bg-card p-5"
+    class="flex flex-col gap-4 rounded-md border bg-card p-5"
   >
     <h2 class="text-lg">Débrief</h2>
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Bell, Moon, Sun, User, Users } from '@lucide/vue'
+import { Bell, House, Moon, Sun, User, Users } from '@lucide/vue'
 import { computed, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAuth } from '@/composables/useAuth'
@@ -17,7 +17,8 @@ const badge = (to: string) => to === '/notifications' && hasNew.value
 
 // One list, two renderings: bottom tab bar on mobile, top bar on desktop (CSS only).
 const tabs = [
-  { to: '/home', label: 'Candidats', icon: Users },
+  { to: '/home', label: 'Accueil', icon: House },
+  { to: '/candidates', label: 'Candidats', icon: Users },
   { to: '/notifications', label: 'Notifications', icon: Bell },
   { to: '/profile', label: 'Profil', icon: User },
 ]
@@ -42,7 +43,7 @@ function leave() {
         <!-- Text-only links: faded, blue on hover only -->
         <nav class="flex gap-8" aria-label="Navigation principale">
           <RouterLink
-            v-for="t in tabs.slice(0, 2)"
+            v-for="t in tabs.slice(0, 3)"
             :key="t.to"
             :to="t.to"
             class="text-base text-foreground/50 transition-colors hover:text-primary"
@@ -57,7 +58,7 @@ function leave() {
           <button
             type="button"
             :aria-label="isDark ? 'Passer en mode clair' : 'Passer en mode sombre'"
-            class="grid size-10 cursor-pointer place-items-center rounded-full border-2 border-transparent text-primary hover:border-primary"
+            class="grid size-10 cursor-pointer place-items-center rounded-md border border-transparent text-primary hover:border-primary"
             @click="toggle"
           >
             <Sun v-if="isDark" class="size-5" aria-hidden="true" />
@@ -66,14 +67,14 @@ function leave() {
           <RouterLink
             to="/profile"
             :aria-label="`Profil de ${user?.name ?? ''}`"
-            class="grid size-10 place-items-center rounded-full border-2 border-transparent text-primary hover:border-primary"
+            class="grid size-10 place-items-center rounded-md border border-transparent text-primary hover:border-primary"
           >
             <User class="size-6" aria-hidden="true" />
           </RouterLink>
           <!-- Filled pill; deliberately no hover effect beyond the pointer -->
           <button
             type="button"
-            class="h-10 cursor-pointer rounded-full bg-primary px-5 text-base font-medium text-primary-foreground"
+            class="h-10 cursor-pointer rounded-md bg-primary px-5 text-base font-medium text-primary-foreground"
             @click="leave"
           >
             Déconnexion
@@ -97,14 +98,14 @@ function leave() {
          Absolute, not fixed, and off the screen edge: iOS 26 paints a band over fixed edge elements. -->
     <nav
       v-if="onTab"
-      class="absolute inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] grid grid-cols-3 gap-1 rounded-full border bg-card/90 p-1.5 shadow-lg backdrop-blur md:hidden"
+      class="absolute inset-x-4 bottom-[max(1rem,env(safe-area-inset-bottom))] grid grid-cols-4 gap-1 rounded-xl border bg-card/90 p-1.5 shadow-lg backdrop-blur md:hidden"
       aria-label="Navigation principale"
     >
       <RouterLink
         v-for="t in tabs"
         :key="t.to"
         :to="t.to"
-        class="relative flex h-14 flex-col items-center justify-center gap-0.5 rounded-full text-xs text-foreground/50"
+        class="relative flex h-14 flex-col items-center justify-center gap-0.5 rounded-md text-xs text-foreground/50"
         active-class="bg-muted !text-primary font-medium"
       >
         <component :is="t.icon" class="size-6" aria-hidden="true" />

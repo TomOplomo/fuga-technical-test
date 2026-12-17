@@ -25,9 +25,9 @@ function leave() {
 <template>
   <div class="flex flex-col gap-8">
     <h1 class="text-3xl md:text-4xl">Profil</h1>
-    <Card class="gap-2 border-2 p-5">
+    <Card class="gap-2 border p-5">
       <p class="font-heading text-2xl font-extrabold text-primary">{{ user?.name }}</p>
-      <span class="w-fit rounded-full bg-primary px-3 py-1 text-sm font-medium text-primary-foreground">
+      <span class="w-fit rounded-sm bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
         {{ user?.role === 'hr' ? 'RH' : 'Manager / Chef' }}
       </span>
     </Card>

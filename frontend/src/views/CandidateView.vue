@@ -59,7 +59,7 @@ async function remove() {
   error.value = ''
   try {
     await deleteCandidate(id)
-    router.replace('/home')
+    router.replace('/candidates')
   } catch (e) {
     error.value = errorMessage(e)
     busy.value = null
@@ -71,7 +71,7 @@ const date = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: '
 
 <template>
   <div class="mx-auto flex w-full max-w-xl flex-col gap-6">
-    <BackButton to="/home" />
+    <BackButton to="/candidates" />
 
     <p v-if="loading" class="flex items-center gap-2 text-foreground/60">
       <LoaderCircle class="size-5 animate-spin" aria-hidden="true" /> Chargement de la fiche…
@@ -81,17 +81,17 @@ const date = (iso: string) => new Date(iso).toLocaleDateString('fr-FR', { day: '
       <div class="space-y-3">
         <h1 class="text-3xl break-words md:text-4xl">{{ candidate.first_name }} {{ candidate.last_name }}</h1>
         <div class="flex flex-wrap gap-2">
-          <span class="rounded-full bg-primary px-3 py-1 text-sm font-medium text-primary-foreground">
+          <span class="rounded-sm bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
             {{ positionLabel(candidate.position) }}
           </span>
-          <span class="rounded-full bg-primary px-3 py-1 text-sm font-medium text-primary-foreground">
+          <span class="rounded-sm bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
             {{ contractLabel(candidate.contract_type) }}
           </span>
         </div>
         <p class="text-sm text-foreground/60">{{ stageLabels[candidate.stage] }} · fiche créée le {{ date(candidate.created_at) }}</p>
       </div>
 
-      <section class="rounded-3xl border-2 bg-card p-5">
+      <section class="rounded-md border bg-card p-5">
         <h2 class="mb-2 text-lg">Notes des RH</h2>
         <p v-if="candidate.notes" class="whitespace-pre-line">{{ candidate.notes }}</p>
         <p v-else class="text-foreground/60">Aucune note.</p>

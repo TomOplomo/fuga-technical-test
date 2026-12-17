@@ -29,21 +29,21 @@ function skip() {
       </Button>
 
       <ol v-else-if="isIos" class="space-y-3">
-        <li class="flex items-center gap-4 rounded-2xl border bg-card p-4">
-          <span class="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+        <li class="flex items-center gap-4 rounded-md border bg-card p-4">
+          <span class="grid size-11 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground">
             <Share aria-hidden="true" />
           </span>
           <span>1. Touchez le bouton <strong>Partager</strong> en bas de Safari.</span>
         </li>
-        <li class="flex items-center gap-4 rounded-2xl border bg-card p-4">
-          <span class="grid size-11 shrink-0 place-items-center rounded-full bg-primary text-primary-foreground">
+        <li class="flex items-center gap-4 rounded-md border bg-card p-4">
+          <span class="grid size-11 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground">
             <SquarePlus aria-hidden="true" />
           </span>
           <span>2. Choisissez <strong>Sur l'écran d'accueil</strong>.</span>
         </li>
       </ol>
 
-      <p v-else class="rounded-2xl border bg-card p-4">
+      <p v-else class="rounded-md border bg-card p-4">
         Ouvrez le menu du navigateur, puis choisissez <strong>Installer</strong> ou
         <strong>Ajouter à l'écran d'accueil</strong>.
       </p>

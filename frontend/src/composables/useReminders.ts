@@ -61,5 +61,5 @@ export function useReminders({ poll = false } = {}) {
     if (poll) timer = setInterval(refresh, 30_000)
   })
   onUnmounted(() => clearInterval(timer))
-  return { reminders, hasNew, loaded, error, refresh }
+  return { candidates, reminders, hasNew, loaded, error, refresh }
 }

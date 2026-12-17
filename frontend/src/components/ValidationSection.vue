@@ -103,13 +103,13 @@ const rows = computed(() => {
   ].filter((x) => x.value)
 })
 
-const field = 'w-full rounded-2xl border-2 bg-background px-4 py-3 text-base text-foreground'
+const field = 'w-full rounded-md border bg-background px-4 py-3 text-base text-foreground'
 </script>
 
 <template>
   <section
     v-if="candidate.stage === 'hr_to_validate' || candidate.validated_at"
-    class="flex flex-col gap-4 rounded-3xl border-2 bg-card p-5"
+    class="flex flex-col gap-4 rounded-md border bg-card p-5"
   >
     <h2 class="text-lg">Validation RH</h2>
 
@@ -145,7 +145,7 @@ const field = 'w-full rounded-2xl border-2 bg-background px-4 py-3 text-base tex
         </dl>
         <details v-if="record">
           <summary class="cursor-pointer text-foreground/60">Voir les données envoyées</summary>
-          <pre class="mt-2 overflow-x-auto rounded-2xl bg-muted p-4 text-xs">{{ JSON.stringify(record, null, 2) }}</pre>
+          <pre class="mt-2 overflow-x-auto rounded-md bg-muted p-4 text-xs">{{ JSON.stringify(record, null, 2) }}</pre>
         </details>
         <template v-if="error">
           <p class="text-destructive" role="alert">{{ error }}</p>

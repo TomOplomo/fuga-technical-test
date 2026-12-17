@@ -1,84 +1,142 @@
 <script setup lang="ts">
-import { ChevronRight, Plus, Users } from '@lucide/vue'
-import { onMounted, ref } from 'vue'
+import { Bell, ChevronRight, Users } from '@lucide/vue'
+import { computed } from 'vue'
 import { Button } from '@/components/ui/button'
 import { useAuth } from '@/composables/useAuth'
-import { type Candidate, contractLabel, errorMessage, listCandidates, positionLabel, stageLabels } from '@/composables/useCandidates'
+import { contractLabel, positionLabel, type Stage, stageLabels } from '@/composables/useCandidates'
+import { useReminders } from '@/composables/useReminders'
 
 const { user } = useAuth()
-const candidates = ref<Candidate[]>([])
-const loading = ref(true)
-const error = ref('')
+// Same list as the reminders: one request for the whole page.
+const { candidates, reminders, loaded, error, refresh } = useReminders()
 
-async function load() {
-  loading.value = true
-  error.value = ''
-  try {
-    candidates.value = await listCandidates()
-  } catch (e) {
-    error.value = errorMessage(e)
-  } finally {
-    loading.value = false
-  }
+const today = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
+
+// The hiring process, step by step: how many candidates are at each one right now.
+const steps: { label: string; more?: string; stages: Stage[] }[] = [
+  { label: 'Entretien', stages: ['interview_to_schedule', 'interview_scheduled'] },
+  { label: 'Rapport', stages: ['report_to_validate'] },
+  { label: 'Essai', stages: ['trial_to_schedule', 'trial_scheduled'] },
+  { label: 'Validation', more: ' RH', stages: ['hr_to_validate'] },
+  { label: 'Validés', stages: ['validated'] },
+]
+const pipeline = computed(() =>
+  steps.map((s) => ({ ...s, count: candidates.value.filter((c) => s.stages.includes(c.stage)).length })),
+)
+
+const recent = computed(() =>
+  [...candidates.value].sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at)).slice(0, 3),
+)
+// Latest sent first, then the next ones to come.
+const latest = computed(() =>
+  [...reminders.value.filter((r) => r.due).reverse(), ...reminders.value.filter((r) => !r.due)].slice(0, 3),
+)
+
+const ago = (iso: string) => {
+  const min = Math.round((Date.now() - Date.parse(iso)) / 60_000)
+  if (min < 1) return "à l'instant"
+  if (min < 60) return `il y a ${min} min`
+  if (min < 24 * 60) return `il y a ${Math.round(min / 60)} h`
+  return `le ${new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`
 }
-onMounted(load)
+const at = (d: Date) => d.toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
+// Field use: square corners, thin rules, no decoration.
+const panel = 'overflow-hidden rounded-md border bg-card'
+const rowLink = 'flex items-center gap-3 px-4 py-3 transition-colors hover:bg-muted'
+const tag = 'shrink-0 rounded-sm px-2 py-0.5 text-xs font-medium'
+const title = 'font-heading text-base font-bold text-foreground'
 </script>
 
 <template>
   <div class="flex flex-1 flex-col gap-6">
-    <div class="flex items-center justify-between gap-4">
-      <h1 class="text-3xl md:text-4xl">Candidats</h1>
-      <!-- Icon only on mobile, so it stays on the title's line -->
-      <Button v-if="user?.role === 'hr'" as-child class="size-11 px-0 text-base md:w-auto md:px-5">
-        <RouterLink to="/candidates/new" aria-label="Nouveau candidat">
-          <Plus class="size-6 md:size-4" aria-hidden="true" />
-          <span class="hidden md:inline">Nouveau candidat</span>
-        </RouterLink>
-      </Button>
-    </div>
+    <header class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 border-b pb-4">
+      <h1 class="text-2xl font-bold first-letter:uppercase md:text-3xl">{{ today }}</h1>
+      <p class="text-sm text-foreground/60">{{ user?.name }}</p>
+    </header>
 
-    <!-- Skeleton of the empty state: grey shapes where the icon and text will be -->
-    <section v-if="loading" class="grid flex-1 place-items-center rounded-3xl border-2 border-dashed p-8" role="status">
-      <span class="sr-only">Chargement des candidats…</span>
-      <div class="flex w-full max-w-xs animate-pulse flex-col items-center gap-4 motion-reduce:animate-none" aria-hidden="true">
-        <div class="size-10 rounded-full bg-foreground/10" />
-        <div class="h-6 w-4/5 rounded-full bg-foreground/10" />
-        <div class="h-4 w-full rounded-full bg-foreground/10" />
-        <div class="h-4 w-3/5 rounded-full bg-foreground/10" />
-      </div>
-    </section>
-
-    <div v-else-if="error" class="space-y-4 rounded-3xl border-2 p-6" role="alert">
+    <p v-if="!loaded && !error" role="status">Chargement…</p>
+    <div v-else-if="!loaded" class="space-y-4 rounded-md border p-4" role="alert">
       <p>{{ error }}</p>
-      <Button class="h-11 px-5 text-base" @click="load">Réessayer</Button>
+      <Button class="h-11 rounded-md px-5 text-base" @click="refresh">Réessayer</Button>
     </div>
 
-    <section
-      v-else-if="!candidates.length"
-      class="grid flex-1 place-items-center rounded-3xl border-2 border-dashed p-8 text-center"
-    >
-      <div class="space-y-3">
-        <Users class="mx-auto size-10 text-primary" aria-hidden="true" />
-        <h2 class="text-2xl">Aucun candidat pour l'instant</h2>
-        <p v-if="user?.role === 'hr'">Créez la première fiche avec le bouton +.</p>
-        <p v-else>Les fiches créées par les RH apparaîtront ici.</p>
-      </div>
-    </section>
+    <template v-else>
+      <section aria-labelledby="pipeline" class="space-y-2">
+        <h2 id="pipeline" :class="title">Candidats par étape</h2>
+        <ol :class="[panel, 'grid grid-cols-5 divide-x']">
+          <li v-for="s in pipeline" :key="s.label" class="flex flex-col-reverse gap-1 px-1 py-3 text-center md:flex-col md:px-4 md:text-left">
+            <!-- Mobile: number on top, label under it, so the five columns fit -->
+            <span class="text-[11px] leading-tight text-foreground/60 md:text-sm">
+              {{ s.label }}<span class="hidden md:inline">{{ s.more }}</span>
+            </span>
+            <span class="font-heading text-2xl font-bold tabular-nums md:text-3xl" :class="s.count ? 'text-primary' : 'text-foreground/30'">
+              {{ s.count }}
+            </span>
+          </li>
+        </ol>
+      </section>
 
-    <ul v-else class="divide-y-2 overflow-hidden rounded-3xl border-2 bg-card">
-      <li v-for="c in candidates" :key="c.id">
-        <RouterLink :to="`/candidates/${c.id}`" class="flex items-center gap-4 px-5 py-4 transition-colors hover:bg-muted">
-          <div class="min-w-0 flex-1">
-            <p class="truncate font-heading text-xl font-extrabold text-primary">{{ c.first_name }} {{ c.last_name }}</p>
-            <p class="text-sm text-foreground/60">
-              {{ positionLabel(c.position) }} · {{ contractLabel(c.contract_type) }}
-            </p>
-            <p class="text-sm font-medium text-primary">{{ stageLabels[c.stage] }}</p>
+      <div class="grid gap-6 lg:grid-cols-5">
+        <section class="flex flex-col gap-2 lg:col-span-3" aria-labelledby="recent">
+          <div class="flex items-center justify-between gap-4">
+            <h2 id="recent" :class="title">Derniers candidats modifiés</h2>
+            <Button v-if="candidates.length" as-child variant="outline" class="size-8 rounded-md px-0">
+              <RouterLink to="/candidates" aria-label="Voir tous les candidats">
+                <ChevronRight class="size-4" aria-hidden="true" />
+              </RouterLink>
+            </Button>
           </div>
-          <ChevronRight class="size-5 shrink-0 text-primary" aria-hidden="true" />
-        </RouterLink>
-      </li>
-    </ul>
+          <ul v-if="recent.length" :class="[panel, 'flex flex-1 flex-col divide-y']">
+            <li v-for="c in recent" :key="c.id" class="flex flex-1 flex-col justify-center">
+              <RouterLink :to="`/candidates/${c.id}`" :class="rowLink">
+                <div class="min-w-0 flex-1">
+                  <p class="truncate font-semibold">{{ c.first_name }} {{ c.last_name }}</p>
+                  <p class="truncate text-sm text-foreground/60">
+                    {{ positionLabel(c.position) }} · {{ contractLabel(c.contract_type) }} · {{ ago(c.updated_at) }}
+                  </p>
+                </div>
+                <span :class="[tag, c.stage === 'rejected' ? 'bg-muted text-foreground/60' : 'bg-primary/10 text-primary']">
+                  {{ stageLabels[c.stage] }}
+                </span>
+                <ChevronRight class="size-4 shrink-0 text-foreground/40" aria-hidden="true" />
+              </RouterLink>
+            </li>
+          </ul>
+          <div v-else class="flex flex-1 items-center gap-3 rounded-md border border-dashed p-4">
+            <Users class="size-5 shrink-0 text-foreground/40" aria-hidden="true" />
+            <p class="text-foreground/60">Aucun candidat pour l'instant.</p>
+          </div>
+        </section>
+
+        <section class="flex flex-col gap-2 lg:col-span-2" aria-labelledby="notifs">
+          <div class="flex items-center justify-between gap-4">
+            <h2 id="notifs" :class="title">Rappels d'essai</h2>
+            <Button v-if="reminders.length" as-child variant="outline" class="size-8 rounded-md px-0">
+              <RouterLink to="/notifications" aria-label="Voir toutes les notifications">
+                <ChevronRight class="size-4" aria-hidden="true" />
+              </RouterLink>
+            </Button>
+          </div>
+          <ul v-if="latest.length" :class="[panel, 'flex flex-1 flex-col divide-y']">
+            <li v-for="r in latest" :key="r.candidate.id" class="flex flex-1 flex-col justify-center">
+              <RouterLink :to="`/candidates/${r.candidate.id}`" :class="rowLink">
+                <div class="min-w-0 flex-1">
+                  <p class="truncate font-semibold">{{ r.candidate.first_name }} {{ r.candidate.last_name }}</p>
+                  <p class="truncate text-sm text-foreground/60">Essai {{ at(new Date(r.candidate.trial_at!)) }}</p>
+                </div>
+                <span :class="[tag, r.due ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground/60']">
+                  {{ r.due ? 'Envoyé' : 'Programmé' }}
+                </span>
+              </RouterLink>
+            </li>
+          </ul>
+          <div v-else class="flex flex-1 items-center gap-3 rounded-md border border-dashed p-4">
+            <Bell class="size-5 shrink-0 text-foreground/40" aria-hidden="true" />
+            <p class="text-foreground/60">Aucun essai prévu.</p>
+          </div>
+        </section>
+      </div>
+    </template>
   </div>
 </template>
