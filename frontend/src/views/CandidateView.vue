@@ -1,5 +1,14 @@
 <script setup lang="ts">
 import { Check, FileText, LoaderCircle, Pencil, Trash2, X } from '@lucide/vue'
+import {
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogOverlay,
+  AlertDialogPortal,
+  AlertDialogRoot,
+  AlertDialogTitle,
+} from 'reka-ui'
 import { computed, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BackButton from '@/components/BackButton.vue'
@@ -31,6 +40,7 @@ const candidate = ref<Candidate | null>(null)
 const loading = ref(true)
 const busy = ref<'cv' | 'delete' | null>(null)
 const error = ref('')
+const confirmDelete = ref(false)
 
 onMounted(async () => {
   try {
@@ -56,8 +66,6 @@ async function showCv() {
 }
 
 async function remove() {
-  const c = candidate.value
-  if (!c || !confirm(`Supprimer la fiche de ${c.first_name} ${c.last_name} ? Son CV sera supprimé aussi.`)) return
   busy.value = 'delete'
   error.value = ''
   try {
@@ -66,6 +74,7 @@ async function remove() {
   } catch (e) {
     error.value = errorMessage(e)
     busy.value = null
+    confirmDelete.value = false
   }
 }
 
@@ -166,7 +175,7 @@ const integrations = computed(() => {
               variant="outline"
               class="h-9 flex-1 px-3 text-destructive hover:text-destructive md:flex-none"
               :disabled="busy === 'delete'"
-              @click="remove"
+              @click="confirmDelete = true"
             >
               <Trash2 aria-hidden="true" /> Supprimer
             </Button>
@@ -246,5 +255,33 @@ const integrations = computed(() => {
     </template>
 
     <p v-if="error" class="text-sm text-destructive" role="alert">{{ error }}</p>
+
+    <AlertDialogRoot v-model:open="confirmDelete">
+      <AlertDialogPortal>
+        <AlertDialogOverlay class="fixed inset-0 z-50 bg-black/40" />
+        <AlertDialogContent
+          class="fixed top-1/2 left-1/2 z-50 w-[calc(100%-1.5rem)] max-w-sm -translate-x-1/2 -translate-y-1/2 rounded-md border bg-card p-5 shadow-lg"
+          @escape-key-down="busy === 'delete' && $event.preventDefault()"
+        >
+          <AlertDialogTitle class="font-heading text-lg font-semibold">Supprimer cette fiche ?</AlertDialogTitle>
+          <AlertDialogDescription class="mt-2 text-sm text-muted-foreground">
+            La fiche de {{ candidate?.first_name }} {{ candidate?.last_name }} et son CV seront supprimés définitivement.
+          </AlertDialogDescription>
+          <div class="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+            <AlertDialogCancel as-child>
+              <Button variant="outline" class="h-10 px-4" :disabled="busy === 'delete'">Annuler</Button>
+            </AlertDialogCancel>
+            <Button
+              class="h-10 bg-destructive px-4 text-white hover:bg-destructive/90"
+              :disabled="busy === 'delete'"
+              @click="remove"
+            >
+              <LoaderCircle v-if="busy === 'delete'" class="animate-spin" aria-hidden="true" />
+              <Trash2 v-else aria-hidden="true" /> Supprimer
+            </Button>
+          </div>
+        </AlertDialogContent>
+      </AlertDialogPortal>
+    </AlertDialogRoot>
   </div>
 </template>

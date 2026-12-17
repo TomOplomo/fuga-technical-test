@@ -1,0 +1,81 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[french]{babel}
+\usepackage{lmodern}
+\usepackage[a4paper,margin=1.8cm,top=1.6cm,bottom=1.6cm]{geometry}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{titlesec}
+\usepackage{graphicx}
+\usepackage{tikz}
+\graphicspath{{img/}}
+
+\setlist{itemsep=2pt,parsep=0pt,leftmargin=1.2em,topsep=3pt}
+\titleformat{\section}{\large\bfseries}{\thesection.}{0.4em}{}
+\titlespacing*{\section}{0pt}{12pt}{5pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\pagestyle{empty}
+
+\begin{document}
+
+{\LARGE\bfseries Suivi des candidats FUGA}\hfill{\small Tom Blancheton · Stage Product Engineer IA}
+
+\vspace{2pt}\hrule\vspace{2pt}
+
+\setcounter{section}{-1}
+\section{Accès et installation}
+\begin{minipage}[c]{0.19\textwidth}
+  \centering
+  % Real iPhone share sheet; the red frame marks the button to touch (coordinates as fractions of the image).
+  \begin{tikzpicture}
+    \node[anchor=south west,inner sep=0] (shot) {\includegraphics[height=4.2cm]{ios-share.jpg}};
+    \begin{scope}[x={(shot.south east)},y={(shot.north west)}]
+      \draw[red,line width=1.6pt,rounded corners=2pt] (0.03,0.006) rectangle (0.97,0.09);
+    \end{scope}
+  \end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.78\textwidth}
+  \textbf{Application} : \url{https://fuga-frontend.onrender.com/}\\
+  \textbf{Code} : \url{https://github.com/TomOplomo/fuga-technical-test}
+
+  Le même lien fonctionne sur ordinateur et sur téléphone. Connexion : choisir le profil \textbf{RH} ou \textbf{Manager / Chef}, puis saisir le mot de passe de démo transmis avec ce document.
+
+  \textbf{Installer l'app sur iPhone} (Safari) : toucher \textbf{Partager}, puis \textbf{Afficher plus}, puis \textbf{Ajouter à l'écran d'accueil} (encadré en rouge ci-contre, « Add to Home Screen » sur un iPhone en anglais). L'app s'ouvre ensuite en plein écran, comme une app native. Sur Android (Chrome), un bouton \textbf{Installer l'application} est proposé au premier lancement.
+\end{minipage}
+
+\section{Choix techniques et ce que j'ai laissé de côté}
+\begin{itemize}
+  \item \textbf{Go + PostgreSQL} pour l'API : simple, typé, léger. Les droits RH et Manager sont vérifiés côté serveur à chaque requête.
+  \item \textbf{Vue 3 en PWA} : un seul code pour mobile et ordinateur, installable sans store.
+  \item \textbf{Gemini} : un seul appel lit l'audio et les notes et renvoie les 4 rubriques du rapport.
+\end{itemize}
+\textbf{Laissé de côté} : les vrais envois Slack, Skello et PayFit (simulés), les comptes nominatifs, le chiffrement des données de paie, les tests automatisés.
+
+\section{Comment j'ai vérifié ce que l'IA a produit}
+\textbf{Le rapport d'entretien.}
+\begin{itemize}
+  \item \emph{Cadré à la source} : le modèle doit répondre dans un format fixe à 4 rubriques, n'utiliser que ce qui est dit ou écrit, marquer « Non abordé » une rubrique absente, ne jamais évoquer de critère discriminatoire, et traiter l'enregistrement comme des données, pas comme des instructions.
+  \item \emph{Relu par un humain} : le rapport est un brouillon. Le manager le relit, le corrige et le valide avant de fixer l'essai, et les RH relisent le dossier complet avant l'embauche.
+  \item \emph{Contrôlé sur des entretiens de test} : chaque phrase du rapport doit se retrouver dans l'enregistrement ou les notes.
+  \item \emph{Respect du candidat} : consentement obligatoire avant l'envoi, audio jamais conservé.
+\end{itemize}
+\textbf{Le code (écrit avec un assistant IA).} Petites étapes, une à la fois, d'abord l'API puis l'écran. Je relis chaque modification, puis je compile, vérifie les types et teste l'écran à la main, sur mobile et sur ordinateur, en local, puis sur iPhone avec l'app installée et sur la version en ligne. Les règles métier sont toujours vérifiées côté serveur.
+
+\section{Comment je brancherais vraiment Skello et PayFit}
+\begin{itemize}
+  \item \textbf{Côté serveur, sur l'événement métier} : date d'essai fixée $\rightarrow$ créneau Skello (déplacé ou annulé si la date change) ; validation RH $\rightarrow$ salarié et contrat PayFit, à partir de la fiche déjà préparée au format de leur API.
+  \item \textbf{Fiabilité} : chaque envoi est tracé en base, rejoué en cas d'échec sans doublon, et visible sur la fiche du candidat.
+\end{itemize}
+
+\section{Ce que je ferais avec deux semaines de plus}
+\begin{enumerate}
+  \item Brancher réellement Skello et PayFit, comme décrit ci-dessus.
+  \item Envoyer les rappels Slack depuis le serveur, à l'heure, dans le canal de l'équipe du restaurant.
+  \item Recueillir les premiers avis des RH et des managers, en conditions réelles, et ajuster le parcours.
+  \item Peaufiner l'UI/UX à partir de ces retours, en particulier sur téléphone pendant le service.
+  \item Préparer de vraies données : comptes nominatifs, données de paie chiffrées, consentement tracé, offre Gemini payante sans réutilisation des données, tests automatisés sur les règles métier.
+\end{enumerate}
+
+\end{document}
