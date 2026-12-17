@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Download, Share, SquarePlus } from '@lucide/vue'
+import { Download, Ellipsis, Share, SquarePlus } from '@lucide/vue'
 import { useRouter } from 'vue-router'
 import { Button } from '@/components/ui/button'
 import { usePwaInstall } from '@/composables/usePwaInstall'
@@ -33,13 +33,19 @@ function skip() {
           <span class="grid size-11 shrink-0 place-items-center rounded-sm bg-primary text-primary-foreground">
             <Share aria-hidden="true" />
           </span>
-          <span>1. Touchez le bouton <strong>Partager</strong> en bas de Safari.</span>
+          <span>1. Touchez <strong>Partager</strong>.</span>
+        </li>
+        <li class="flex items-center gap-4 rounded-md border bg-card p-4">
+          <span class="grid size-11 shrink-0 place-items-center rounded-sm bg-primary text-primary-foreground">
+            <Ellipsis aria-hidden="true" />
+          </span>
+          <span>2. Touchez <strong>Afficher plus</strong>.</span>
         </li>
         <li class="flex items-center gap-4 rounded-md border bg-card p-4">
           <span class="grid size-11 shrink-0 place-items-center rounded-sm bg-primary text-primary-foreground">
             <SquarePlus aria-hidden="true" />
           </span>
-          <span>2. Choisissez <strong>Sur l'écran d'accueil</strong>.</span>
+          <span>3. Touchez <strong>Ajouter à l'écran d'accueil</strong>.</span>
         </li>
       </ol>
 
