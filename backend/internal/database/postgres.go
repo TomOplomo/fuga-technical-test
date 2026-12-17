@@ -109,5 +109,8 @@ func Seed(db *gorm.DB) error {
 			return err
 		}
 	}
+	if err := retireDemoCandidates(db); err != nil {
+		return err
+	}
 	return seedDemoCandidates(db, demo[0].ID)
 }

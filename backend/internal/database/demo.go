@@ -175,9 +175,9 @@ var genericReports = map[string]demoReport{
 // Stages cycle through all eight, so every stage and contract stays represented.
 func extraCandidates(at func(days, hour, min int) *time.Time, day func(days int) *time.Time, nextMon int) []models.Candidate {
 	names := [][2]string{
-		{"Emma", "Lambert"}, {"Louis", "Faure"}, {"Jade", "Mercier"}, {"Nathan", "Blanc"}, {"Alice", "Guerin"}, {"Theo", "Muller"},
+		{"Emma", "Lambert"}, {"Louis", "Faure"}, {"Jade", "Mercier"}, {"Nathan", "Blanc"}, {"Noemie", "Barbier"}, {"Theo", "Muller"},
 		{"Zoe", "Henry"}, {"Maxime", "Perrin"}, {"Lina", "Robin"}, {"Paul", "Clement"}, {"Eva", "Gauthier"}, {"Adam", "Morin"},
-		{"Rose", "Nicolas"}, {"Enzo", "Lemaire"}, {"Clara", "Dupuis"}, {"Ilyes", "Boyer"}, {"Anna", "Colin"}, {"Victor", "Masson"},
+		{"Lucie", "Bonnet"}, {"Enzo", "Lemaire"}, {"Clara", "Dupuis"}, {"Ilyes", "Boyer"}, {"Anna", "Colin"}, {"Victor", "Masson"},
 		{"Lola", "Renard"}, {"Samy", "Aubert"}, {"Margaux", "Brun"}, {"Rayan", "Meyer"}, {"Juliette", "Vidal"}, {"Gabriel", "Poulain"},
 	}
 	notes := []string{
@@ -209,7 +209,7 @@ func extraCandidates(at func(days, hour, min int) *time.Time, day func(days int)
 			c.ReportValidatedAt = day(-i % 4)
 		}
 		if stage == 4 {
-			c.TrialAt = at(nextMon+3+i/8, 11+i%8, 0) // Thursday, then Friday, of next week
+			c.TrialAt = at(nextMon+1+3*(i/8), 11+i%8, 0) // Tuesday, then Friday, of next week
 		}
 		if stage >= 5 {
 			c.TrialAt = at(-2-i%5, 12+i%6, 0)
@@ -245,30 +245,50 @@ func extraCandidates(at func(days, hour, min int) *time.Time, day func(days int)
 	return out
 }
 
-// trialCandidates adds next week's trials: Monday, Wednesday, Thursday, Friday (the bulk candidates add one on each of the last two).
-// Lunch and dinner slots.
+// trialCandidates adds next week's weekend trials: 3 on Saturday, 2 on Sunday, lunch and dinner slots.
+// With the two bulk candidates (Tuesday, Friday) the week reads 0 / 1 / 0 / 0 / 1 / 3 / 2 from Monday.
 func trialCandidates(at func(days, hour, min int) *time.Time, day func(days int) *time.Time, nextMon int) []models.Candidate {
-	firsts := []string{"Axel", "Brice", "Cecile", "Dylan", "Elsa", "Fanny", "Gaspard", "Hana", "Isaac", "Jeanne", "Kevin", "Laura", "Malo", "Nora"}
-	lasts := []string{"Andre", "Barre", "Chauvin", "Denis", "Etienne", "Fabre", "Guillot", "Hamon", "Jacob", "Klein", "Leroy", "Maillard", "Navarro", "Olivier"}
-	slots := [][2]int{{11, 30}, {12, 0}, {12, 30}, {18, 0}, {18, 30}, {19, 0}, {19, 30}}
+	people := [][2]string{{"Basile", "Carpentier"}, {"Daphne", "Lacroix"}, {"Elias", "Bertin"}, {"Flora", "Chevallier"}, {"Gaelle", "Rey"}}
+	slots := [][2]int{{12, 0}, {12, 30}, {18, 30}, {19, 0}, {19, 30}}
 	contracts := []string{models.ContractCDI, models.ContractCDD, models.ContractExtra}
 	positions := []string{models.PositionFloor, models.PositionKitchen}
 
-	offsets := []int{nextMon, nextMon + 2, nextMon + 3, nextMon + 4}
+	offsets := []int{nextMon + 5, nextMon + 5, nextMon + 5, nextMon + 6, nextMon + 6}
 	out := make([]models.Candidate, 0, len(offsets))
 	for i, off := range offsets {
-		pos := positions[(i/2+i)%2]
+		pos := positions[i%2]
 		r := genericReports[pos]
-		slot := slots[(i*3)%len(slots)]
 		out = append(out, models.Candidate{
-			FirstName: firsts[i%14], LastName: lasts[(i*5+i/14)%14], Position: pos, ContractType: contracts[i%3],
+			FirstName: people[i][0], LastName: people[i][1], Position: pos, ContractType: contracts[i%3],
 			Notes:           "Essai planifié (démo).",
 			InterviewAt:     at(-2-i%4, 10+i%6, 0),
 			InterviewNotes:  "Entretien enregistré (démo).",
 			ReportStrengths: r.strengths, ReportConcerns: r.concerns, ReportExperience: r.experience, ReportAvailability: r.availability,
 			ReportValidatedAt: day(-1 - i%2),
-			TrialAt:           at(off, slot[0], slot[1]),
+			TrialAt:           at(off, slots[i][0], slots[i][1]),
 		})
 	}
 	return out
+}
+
+// retireDemoCandidates deletes demo candidates that earlier versions of this seed created and that
+// the current one no longer has, so a database seeded before is trimmed back to the current set.
+// Matched by exact first and last name, so real candidates are never touched. Harmless once done:
+// shortcut: remove this function once every database has been through it.
+func retireDemoCandidates(db *gorm.DB) error {
+	firsts := []string{"Axel", "Brice", "Cecile", "Dylan", "Elsa", "Fanny", "Gaspard", "Hana", "Isaac", "Jeanne", "Kevin", "Laura", "Malo", "Nora"}
+	lasts := []string{"Andre", "Barre", "Chauvin", "Denis", "Etienne", "Fabre", "Guillot", "Hamon", "Jacob", "Klein", "Leroy", "Maillard", "Navarro", "Olivier"}
+	retired := [][2]string{
+		{"Alice", "Guerin"}, {"Rose", "Nicolas"}, {"Ilyes", "Boyer"}, {"Anna", "Colin"}, {"Victor", "Masson"}, {"Lola", "Renard"},
+		{"Samy", "Aubert"}, {"Margaux", "Brun"}, {"Rayan", "Meyer"}, {"Juliette", "Vidal"}, {"Gabriel", "Poulain"},
+	}
+	for i := 0; i < 28; i++ { // the earlier trial batch
+		retired = append(retired, [2]string{firsts[i%14], lasts[(i*5+i/14)%14]})
+	}
+	for _, n := range retired {
+		if err := db.Where("first_name = ? AND last_name = ?", n[0], n[1]).Delete(&models.Candidate{}).Error; err != nil {
+			return err
+		}
+	}
+	return nil
 }
