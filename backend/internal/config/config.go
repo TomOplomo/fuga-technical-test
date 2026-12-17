@@ -66,9 +66,10 @@ func Load() (*Config, error) {
 	}
 
 	cfg := &Config{
-		AppEnv:         appEnv,
-		LogLevel:       getEnv("LOG_LEVEL", "info"),
-		Port:           getEnv("API_PORT", "8080"),
+		AppEnv:   appEnv,
+		LogLevel: getEnv("LOG_LEVEL", "info"),
+		// PORT is set by hosts such as Render; API_PORT is the local setting.
+		Port:           getEnv("PORT", getEnv("API_PORT", "8080")),
 		AllowedOrigins: splitList(os.Getenv("ALLOWED_ORIGINS")),
 		GeminiAPIKey:   getEnv("GEMINI_API_KEY", ""),
 		GeminiModel:    getEnv("GEMINI_MODEL", "gemini-3.5-flash-lite"),

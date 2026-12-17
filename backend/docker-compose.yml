@@ -33,7 +33,7 @@ services:
     # Exposée seulement sur la machine (127.0.0.1), pour lancer l'API hors Docker et les outils
     # graphiques (TablePlus, DBeaver...). Jamais sur le réseau.
     ports:
-      - "127.0.0.1:${DB_HOST_PORT:-5432}:5432"
+      - "127.0.0.1:${DB_PORT:-5432}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
       interval: 5s
