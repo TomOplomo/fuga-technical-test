@@ -123,8 +123,8 @@ function leave() {
            relative: hidden inputs (sr-only is absolute) must stay inside it, or focusing one scrolls the whole page. -->
       <main class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <div
-          class="mx-auto flex min-h-full max-w-6xl flex-col px-5 pt-5 md:px-8 md:py-8"
-          :class="onTab ? 'pb-32 md:pb-8' : 'pb-[max(1.5rem,env(safe-area-inset-bottom))]'"
+          class="mx-auto flex max-w-6xl flex-col px-3 pt-5 md:px-8 md:py-8"
+          :class="[route.meta.fill ? 'h-full' : 'min-h-full', onTab ? 'pb-[calc(max(0.75rem,env(safe-area-inset-bottom))+4.875rem)] md:pb-8' : 'pb-[max(1.5rem,env(safe-area-inset-bottom))]']"
         >
           <RouterView />
         </div>
@@ -132,15 +132,21 @@ function leave() {
 
       <!-- Mobile: floating bar above the content (main pads its bottom to clear it).
            Absolute, not fixed, and off the screen edge: iOS 26 paints a band over fixed edge elements. -->
+      <!-- Soft shadow on the screen's bottom edge, behind and below the bar -->
+      <div
+        v-if="onTab"
+        class="pointer-events-none absolute inset-x-0 bottom-0 h-[calc(max(0.75rem,env(safe-area-inset-bottom))+5.5rem)] bg-gradient-to-t from-black/15 to-transparent md:hidden dark:from-black/45"
+        aria-hidden="true"
+      />
       <nav
         v-if="onTab"
-        class="absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] grid grid-cols-5 gap-1 rounded-xl border bg-card/95 p-1.5 shadow-lg backdrop-blur md:hidden"
+        class="absolute inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] grid grid-cols-5 gap-1 rounded-full border bg-card/95 p-1.5 shadow-lg backdrop-blur md:hidden"
         aria-label="Navigation principale"
       >
         <!-- Active-tab indicator: slides between tabs. Width = one column (inner width minus padding and 4 gaps, / 5);
-             each step moves one column plus one gap. Radius = bar radius (16px) minus its padding (6px): parallel curves. -->
+             each step moves one column plus one gap. Pill bar: the indicator is a pill too. -->
         <span
-          class="absolute top-1.5 bottom-1.5 left-1.5 w-[calc((100%-28px)/5)] rounded-[10px] bg-accent transition-transform duration-300 ease-out motion-reduce:transition-none"
+          class="absolute top-1.5 bottom-1.5 left-1.5 w-[calc((100%-28px)/5)] rounded-full bg-accent transition-transform duration-300 ease-out motion-reduce:transition-none"
           :style="{ transform: `translateX(calc(${tabIndex} * (100% + 4px)))` }"
           aria-hidden="true"
         />

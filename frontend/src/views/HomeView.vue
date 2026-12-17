@@ -1,14 +1,12 @@
 <script setup lang="ts">
-import { ChevronRight, Plus, Users } from '@lucide/vue'
+import { ChevronRight, Users } from '@lucide/vue'
 import { computed } from 'vue'
 import Badge from '@/components/Badge.vue'
 import { Button } from '@/components/ui/button'
-import { useAuth } from '@/composables/useAuth'
 import { contractLabel, positionLabel, stageGroups, stageLabels, stageTone } from '@/composables/useCandidates'
 import { useReminders } from '@/composables/useReminders'
 import { hour, sameDay, startOfWeek, trialsOn, weekDays } from '@/composables/useWeek'
 
-const { user } = useAuth()
 // Same list as the reminders: one request for the whole page.
 const { candidates, loaded, error, refresh } = useReminders()
 
@@ -83,9 +81,6 @@ const link = 'inline-flex items-center gap-1 text-sm font-medium text-primary ho
         <h1 class="text-2xl md:text-3xl">Tableau de bord</h1>
         <p class="mt-1 text-sm text-muted-foreground first-letter:uppercase">{{ today }}</p>
       </div>
-      <Button v-if="user?.role === 'hr'" as-child class="h-9 px-3">
-        <RouterLink to="/candidates/new"><Plus aria-hidden="true" /> Nouveau candidat</RouterLink>
-      </Button>
     </header>
 
     <p v-if="!loaded && !error" role="status" class="text-sm text-muted-foreground">Chargement…</p>

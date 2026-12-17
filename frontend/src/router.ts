@@ -13,7 +13,7 @@ export const router = createRouter({
       component: () => import('@/components/AppShell.vue'),
       children: [
         { path: 'home', component: () => import('@/views/HomeView.vue') },
-        { path: 'candidates', component: () => import('@/views/CandidatesView.vue') },
+        { path: 'candidates', component: () => import('@/views/CandidatesView.vue'), meta: { fill: true } },
         { path: 'candidates/new', component: () => import('@/views/CandidateFormView.vue'), meta: { hrOnly: true } },
         { path: 'candidates/:id', component: () => import('@/views/CandidateView.vue') },
         { path: 'candidates/:id/edit', component: () => import('@/views/CandidateFormView.vue'), meta: { hrOnly: true } },

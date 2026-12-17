@@ -97,16 +97,17 @@ func Migrate(db *gorm.DB) error {
 }
 
 // Seed creates one demo account per role if that role has none yet, so the
-// "log in as HR / as manager" buttons always work. Safe to run on every start.
+// "log in as HR / as manager" buttons always work, then the demo candidates.
+// Safe to run on every start.
 func Seed(db *gorm.DB) error {
 	demo := []models.User{
 		{Name: "Camille (RH)", Role: models.RoleHR},
 		{Name: "Lucas (Manager)", Role: models.RoleManager},
 	}
-	for _, u := range demo {
-		if err := db.Where(models.User{Role: u.Role}).FirstOrCreate(&u).Error; err != nil {
+	for i := range demo {
+		if err := db.Where(models.User{Role: demo[i].Role}).FirstOrCreate(&demo[i]).Error; err != nil {
 			return err
 		}
 	}
-	return nil
+	return seedDemoCandidates(db, demo[0].ID)
 }
